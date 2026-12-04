@@ -109,7 +109,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .connection-indicator{font:12px 'Crimson Text',serif;padding:5px 8px;border:1px solid #48625c;color:#bed8c5}
 .connection-indicator[data-status="live"]{border-color:#547f72;color:#b8e3c5}
 .connection-indicator[data-status="offline"]{border-color:#ae7d58;color:#e6bba4}
-@media(max-width:760px){
+@media(max-width:1024px){
  html{scroll-padding-top:16px}
  body{overflow-x:hidden}
  header .wrap{padding-top:10px;padding-bottom:10px}
@@ -178,7 +178,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .mobile-nav-btn{font-size:10px}
  .mobile-more-links{grid-template-columns:1fr}
 }
-@media(min-width:761px){
+@media(min-width:1025px){
  .mobile-table-main .table-layout[data-mobile-view]>.table-panel{display:block}
 }
 
@@ -218,7 +218,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 #table-actions .side-content details[open]>summary:after{content:'⌃'}
 #table-actions .side-tabs button{min-height:43px}
 #table-actions .side-tabs button[aria-selected=true]{font-weight:700}
-@media(max-width:760px){
+@media(max-width:1024px){
  .gm-dashboard{padding:13px;margin:12px 0}
  .gm-dashboard-grid button{min-height:66px;font-size:11px}
  .hero-stat strong{font-size:14px}
@@ -248,11 +248,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .stress-step[hidden]{display:none!important}
 .diary-table-link{margin:0 0 14px}
 .diary-table-link .btn{font-size:12px;min-height:44px}
-@media(max-width:760px){.stress-widget{padding:10px}.stress-step{flex-basis:44px;width:44px;min-width:44px;min-height:44px!important;height:44px}}
+@media(max-width:1024px){.stress-widget{padding:10px}.stress-step{flex-basis:44px;width:44px;min-width:44px;min-height:44px!important;height:44px}}
 
 .room-entry-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .room-entry-actions>.btn{min-height:43px}
-@media(max-width:760px){.room-entry-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.room-entry-actions>.btn{padding:12px 6px;font-size:10px}}
+@media(max-width:1024px){.room-entry-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.room-entry-actions>.btn{padding:12px 6px;font-size:10px}}
 
 /* Editor do mestre: áreas expansíveis para focos, poderes e talentos. */
 .gm-catalog-accordion{border:2px double #8c6d3f;background:#161d23;margin:12px 0}
@@ -277,7 +277,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .gm-original-notes{border:1px solid #63573e;padding:10px;margin:12px 0;color:#e8d8bb}
 .gm-original-notes>summary{cursor:pointer;color:#edcea0}
 .gm-old-note-text{white-space:pre-wrap;overflow-wrap:anywhere;color:#e1d7c8;line-height:1.5}
-@media(max-width:760px){.gm-catalog-picker{display:grid;grid-template-columns:minmax(0,1fr) 80px}.gm-catalog-picker>select{grid-column:1/-1;width:100%}.gm-catalog-picker>button{grid-column:1/-1}.gm-catalog-entry{flex-wrap:wrap}.gm-catalog-entry-info{flex:1 1 100%}.gm-catalog-accordion>summary{font-size:12px}}
+@media(max-width:1024px){.gm-catalog-picker{display:grid;grid-template-columns:minmax(0,1fr) 80px}.gm-catalog-picker>select{grid-column:1/-1;width:100%}.gm-catalog-picker>button{grid-column:1/-1}.gm-catalog-entry{flex-wrap:wrap}.gm-catalog-entry-info{flex:1 1 100%}.gm-catalog-accordion>summary{font-size:12px}}
 
 /* Mobile 3.0: ficha utilizável durante a sessão sem rolagem de tela desnecessária. */
 .connection-recovery{display:flex;align-items:center;justify-content:space-between;gap:14px;border:1px solid #b67f54;border-left:4px solid #d49d63;background:#30241d;padding:14px;margin:13px 0;color:#f2dfc3}
@@ -319,7 +319,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .compact-focus-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:5px 0;padding:8px;border-bottom:1px solid #43514d}
 .compact-focus-row strong{color:#f2ddba;font-size:14px}.compact-focus-row span{color:#c2ddd3;white-space:nowrap;font-size:13px}
 .mobile-category-label,.mobile-category{display:none}
-@media(max-width:760px){
+@media(max-width:1024px){
  .connection-recovery{flex-direction:column;align-items:stretch;padding:12px}
  .connection-recovery button{width:100%}
  .gm-shield{margin:8px 0;padding:10px}
@@ -345,7 +345,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 /* Escudo substitui a lista repetida para mestres; participantes não vinculados continuam no cabeçalho da mesa. */
 .is-room-gm #roster{display:none}
 .gm-shield-card.gm-active{border-color:#d7b77c;box-shadow:inset 0 0 0 1px #a98b58}
-@media(max-width:760px){.roll-shared-fields>div:first-child{grid-column:1/-1}}
+@media(max-width:1024px){.roll-shared-fields>div:first-child{grid-column:1/-1}}
 
 /* Personalização da mesa no computador: cada coluna pode ser ocultada. */
 .desktop-panel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 15px;padding:11px 13px;border:1px solid #6d624c;background:#182225}
@@ -358,25 +358,25 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .desktop-panel-toggle:hover{filter:brightness(1.14)}
 .desktop-panel-controls #desktop-panels-reset{min-height:40px;padding:8px 11px;font-size:11px}
 .desktop-panel-toolbar .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media(min-width:761px){
+@media(min-width:1025px){
  #table.table-layout.desktop-panels{grid-template-columns:var(--desktop-panel-grid);align-items:start}
  #table.table-layout.desktop-panels>.table-panel{grid-column:auto;min-width:0}
  #table.table-layout.desktop-panels>.table-panel[data-desktop-hidden="true"]{display:none!important}
  #table.table-layout.desktop-panels>.table-panel[data-desktop-hidden="false"]{display:block}
 }
-@media(max-width:760px){.desktop-panel-toolbar{display:none!important}}
+@media(max-width:1024px){.desktop-panel-toolbar{display:none!important}}
 
 /* Histórico independente do lançador de dados no desktop. */
-@media(min-width:761px){
+@media(min-width:1025px){
  main.wrap.mobile-table-main{max-width:1680px}
  #table.table-layout.desktop-panels[data-visible-panels="4"]{gap:12px}
  #table-history .rolls{max-height:min(75vh,900px);min-height:240px;overflow-y:auto}
  #table-rolls>.subpanel{margin-top:0}
 }
-@media(min-width:761px) and (max-width:1290px){
+@media(min-width:1025px) and (max-width:1290px){
  #table.table-layout.desktop-panels[data-visible-panels="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media(max-width:760px){
+@media(max-width:1024px){
  /* O celular continua usando Dados como uma área, com o histórico abaixo da rolagem. */
  .table-layout[data-mobile-view="rolls"]>#table-history{display:block!important;margin-top:12px}
  .table-layout[data-mobile-view="rolls"]>#table-rolls{display:block!important}
@@ -407,7 +407,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .gm-stress-square{min-height:26px;padding:0!important;border:1px solid #ad9772!important;background:#152024!important;transition:background .15s;cursor:pointer}
 .gm-stress-square.is-filled{background:linear-gradient(135deg,#b86656,#dd9f76)!important;border-color:#e3b98d!important}
 .gm-stress-square:focus-visible{outline:2px solid #79e1d5;outline-offset:2px}
-@media(max-width:760px){.combat-roll-launcher .row{display:grid;grid-template-columns:1fr}.combat-roll-launcher{padding:12px}}
+@media(max-width:1024px){.combat-roll-launcher .row{display:grid;grid-template-columns:1fr}.combat-roll-launcher{padding:12px}}
 
 /* Três trilhas consistentes de recursos no editor e nos cartões da mesa. */
 .gm-resource-tracks{display:grid;gap:14px;margin:14px 0 18px}
@@ -419,11 +419,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .resource-widget{padding:8px 0;border-top:1px solid #536051}
 .resource-widget .stress-widget-header{margin-bottom:6px}
 .gm-shield-card>.resource-widget{margin:8px 0}
-@media(max-width:760px){.gm-resource-track{padding:10px}.gm-resource-track .stress-step{min-height:44px}}
+@media(max-width:1024px){.gm-resource-track{padding:10px}.gm-resource-track .stress-step{min-height:44px}}
 
 
 /* Rolagem independente dos painéis na mesa: expansões não deslocam as outras colunas. */
-@media (min-width:761px){
+@media (min-width:1025px){
  #table.table-layout.desktop-panels{align-items:stretch}
  #table.table-layout.desktop-panels>.table-panel[data-desktop-hidden="false"]{
   height:clamp(440px,calc(100dvh - 220px),1100px);
@@ -439,7 +439,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 
 /* Mesa responsiva sem exigir zoom manual: prioridades de legibilidade e espaço útil. */
-@media (min-width:761px){
+@media (min-width:1025px){
  main.wrap.mobile-table-main{
   width:100%;
   max-width:none;
@@ -467,7 +467,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  #table.table-layout.desktop-panels .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
  #table.table-layout.desktop-panels .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media (min-width:761px) and (max-width:1379px){
+@media (min-width:1025px) and (max-width:1379px){
  #table.table-layout.desktop-panels[data-visible-panels="4"]{
   grid-template-columns:repeat(2,minmax(0,1fr));
  }
@@ -475,13 +475,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   grid-template-columns:repeat(2,minmax(0,1fr));
  }
 }
-@media (min-width:761px) and (max-width:980px){
+@media (min-width:1025px) and (max-width:980px){
  #table.table-layout.desktop-panels .form-grid{grid-template-columns:1fr}
 }
 @media (min-width:1380px) and (max-width:1550px){
  #table.table-layout.desktop-panels .form-grid{grid-template-columns:1fr}
 }
-@media (max-height:700px) and (min-width:761px){
+@media (max-height:700px) and (min-width:1025px){
  #table.table-layout.desktop-panels>.table-panel[data-desktop-hidden="false"]{
   height:max(320px,calc(100dvh - 240px));
  }

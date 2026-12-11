@@ -102,7 +102,10 @@ function renderGame(){
 }
 function eventSummary(e){const p=e.payload||{};if(e.event_type==='player_surrendered')return 'Desistiu da partida e perdeu todas as influências';if(e.event_type==='income_taken')return '+1 moeda';if(e.event_type==='action_resolved')return ({tax:'Imposto do Duque',foreign_aid:'Ajuda externa',steal:'Roubo',assassinate:'Assassinato'}[p.action_type]||p.action_type||'ação')+' · '+(p.amount||0)+' moeda(s)';if(e.event_type==='action_declared')return (p.action_type||'').replace('_',' ')+' · '+(p.claimed_character?labels[p.claimed_character]||p.claimed_character:'');if(e.event_type==='religion_converted')return 'Custo: '+p.cost+' · '+(p.new_religion||'');if(e.event_type==='challenge_resolved')return p.claim_true?'A pessoa desafiada realmente tinha a carta declarada':'A pessoa desafiada estava blefando';if(e.event_type==='coup_resolved'||e.event_type==='assassination_resolved')return 'Influência revelada: '+(labels[p.revealed_character]||p.revealed_character||'');if(e.event_type==='asylum_claim_resolved')return 'Recebeu '+p.amount_awarded+' moedas';return '';}
 function renderActions(){
- const root=$('actions');const me=currentPlayer();const pending=game.pending_action||game.pending_coup||game.pending_assassination||game.pending_asylum_claim||game.pending_special_action;
+ const root=$('actions'),me=currentPlayer();
+ const pending=game.pending_action||game.pending_coup||game.pending_assassination||game.pending_asylum_claim||game.pending_special_action;
+ const previousSelections={};
+ root.querySelectorAll('select[id]').forEach(s=>{previousSelections[s.id]=s.value;});
  if(!isMyTurn()||pending||game.game.status==='finished'){
   $('actions-panel').classList.toggle('hidden',!!pending);
   $('turn-hint').textContent=game.game.status==='finished'?'Partida encerrada':'Aguarde sua vez.';
@@ -110,22 +113,23 @@ function renderActions(){
  }
  $('actions-panel').classList.remove('hidden');
  $('turn-hint').textContent='Ações de '+me.display_name+' · '+(me.coins>=10?'golpe obrigatório (10+ moedas)':'escolha uma ação');
+ const group=(name,claim,content)=>'<section class="action-group"><div class="action-group-head"><strong>'+name+'</strong><span>'+claim+'</span></div><div class="action-group-body">'+content+'</div></section>';
+ const target=id=>playerSelect(id,me.id);
  let html='<p class="action-owner">Jogador ativo: <strong>'+esc(me.display_name)+'</strong></p>';
- if(me.coins>=10){html='<div class="action-form">'+playerSelect('coup-target',me.id)+'<button class="primary" data-action="coup">Aplicar golpe · 7 moedas</button></div>';}
- else{
-  html+='<button data-action="income">Renda extra · +1</button><button data-action="tax">Imposto do Duque · +3</button><button data-action="aid">Ajuda externa · +2</button>';
-  html+='<div class="action-form">'+playerSelect('steal-target',me.id)+'<button data-action="steal">Roubar · 2</button></div>';
-  html+='<div class="action-form">'+playerSelect('assassinate-target',me.id)+'<button data-action="assassinate">Assassinar · 3</button></div>';
-  if(me.coins>=7)html+='<div class="action-form">'+playerSelect('coup-target',me.id)+'<button class="primary" data-action="coup">Aplicar golpe · 7</button></div>';
-  html+='<button data-action="ambassador">Troca do Embaixador</button>';
-  html+='<div class="action-form">'+playerSelect('inquisitor-target',me.id)+'<button data-action="inquisitor-target">Inquisidor · inspecionar jogador</button><button data-action="inquisitor-deck">Inquisidor · inspecionar baralho</button></div>';
-  if(game.mode==='religious'){
-   html+='<button data-action="convert-self">Converter minha religião · 1</button>';
-   html+='<div class="action-form">'+playerSelect('convert-target',me.id)+'<button data-action="convert-target">Forçar conversão · 2</button></div>';
-   if(game.asylum_coins>0)html+='<button data-action="asylum-claim">Reivindicar o Asilo · '+game.asylum_coins+' moedas</button>';
-  }
+ if(me.coins>=10){
+  html+=group('Golpe obrigatório','Ação geral · 7 moedas','<div class="action-form">'+target('coup-target')+'<button class="primary" data-action="coup">Aplicar golpe</button></div>');
+ }else{
+  html+=group('Ações gerais','Sem declarar personagem','<button data-action="income">Renda extra · +1 moeda</button><button data-action="aid">Ajuda externa · +2 moedas</button>');
+  html+=group('Duque','Declaração: “Tenho o Duque”','<button data-action="tax">Imposto · +3 moedas</button>');
+  html+=group('Capitão','Declaração: “Tenho o Capitão”','<div class="action-form">'+target('steal-target')+'<button data-action="steal">Roubar · até 2 moedas</button></div>');
+  html+=group('Assassino','Declaração: “Tenho o Assassino”','<div class="action-form">'+target('assassinate-target')+'<button data-action="assassinate">Assassinar · 3 moedas</button></div>');
+  if(me.coins>=7)html+=group('Golpe','Ação geral · 7 moedas','<div class="action-form">'+target('coup-target')+'<button class="primary" data-action="coup">Aplicar golpe</button></div>');
+  html+=group('Embaixador','Declaração: “Tenho o Embaixador”','<button data-action="ambassador">Trocar influências</button>');
+  html+=group('Inquisidor','Declaração: “Tenho o Inquisidor”','<div class="action-form">'+target('inquisitor-target')+'<button data-action="inquisitor-target">Inspecionar jogador</button><button data-action="inquisitor-deck">Inspecionar baralho</button></div>');
+  if(game.mode==='religious')html+=group('Ações religiosas','Exclusivas do modo religioso','<button data-action="convert-self">Converter minha religião · 1 moeda</button><div class="action-form">'+target('convert-target')+'<button data-action="convert-target">Forçar conversão · 2 moedas</button></div>'+(game.asylum_coins>0?'<button data-action="asylum-claim">Reivindicar o Asilo · '+game.asylum_coins+' moedas</button>':''));
  }
  root.innerHTML=html;
+ Object.entries(previousSelections).forEach(([id,value])=>{const select=$(id);if(select&&[...select.options].some(o=>o.value===value))select.value=value;});
 }
 function canChallenge(claimantId){
  const me=currentPlayer(),claimant=game.players.find(p=>p.id===claimantId);

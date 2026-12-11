@@ -66,7 +66,7 @@ async function refreshGame(){
 function renderGame(){
  hide('entry');hide('lobby');show('game');
  const me=currentPlayer();
- $('game-subtitle').textContent='Turno '+game.game.turn_number+' · '+(game.mode==='religious'?'Modo religioso':'Modo clássico');
+ const winner=game.game.status==='finished'?alivePlayers()[0]:null;\n $('game-subtitle').textContent=game.game.status==='finished'?'Partida encerrada'+(winner?' · Vencedor: '+winner.display_name:''):'Turno '+game.game.turn_number+' · '+(game.mode==='religious'?'Modo religioso':'Modo clássico');
  $('asylum-coins').textContent=game.asylum_coins||0;
  $('deck-count').textContent=game.deck_remaining??'—';
  $('turn-label').textContent=game.game.status==='finished'?'PARTIDA ENCERRADA':(game.game.active_player_id===me?.id?'SUA VEZ':'AGUARDANDO '+(game.players.find(p=>p.id===game.game.active_player_id)?.display_name||'JOGADOR').toUpperCase());

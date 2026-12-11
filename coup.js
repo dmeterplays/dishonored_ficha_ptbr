@@ -189,11 +189,12 @@ function renderPending(){
   title='Reivindicação do Asilo';
   if(asylum.status==='awaiting_response'){
    if(me.id!==asylum.actor_player_id){
-    const alreadyResponded=(asylum.responses||[]).some(r=>r.player_id===me.id);
-    html='<p>'+esc(asylum.actor_name)+' afirma que não possui o Duque e reivindica '+game.asylum_coins+' moedas.</p><div class="pending-actions">';
-    if(!alreadyResponded)html+='<button data-action="pass-asylum">Passar</button>';
-    if(!alreadyResponded&&canChallenge(asylum.actor_player_id))html+='<button class="secondary" data-action="challenge-asylum">Contestar</button>';
-    html+='</div>';
+    html='<p>'+esc(asylum.actor_name)+' afirma que não possui o Duque e reivindica '+game.asylum_coins+' moedas.</p>';
+    if(asylum.next_responder_player_id===me.id){
+     html+='<div class="pending-actions"><button data-action="pass-asylum">Passar</button>';
+     if(canChallenge(asylum.actor_player_id))html+='<button class="secondary" data-action="challenge-asylum">Contestar</button>';
+     html+='</div>';
+    }else html+='<p class="muted">Aguardando '+esc(asylum.next_responder_name||'o próximo jogador')+' responder.</p>';
    }else html='<p>Você afirmou não possuir o Duque. Aguarde as respostas.</p>';
   }else{
    if(me.id===asylum.actor_player_id){

@@ -4,7 +4,7 @@ import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './supabase-config.js';
 const db=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storageKey:'coup_guest_auth',persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);
 const labels={duke:'Duque',captain:'Capitão',ambassador:'Embaixador',contessa:'Condessa',assassin:'Assassino',inquisitor:'Inquisidor'};
-const eventLabels={game_prepared:'Partida preparada',income_taken:'Renda extra',action_declared:'Ação declarada',action_blocked:'Bloqueio declarado',action_resolved:'Ação resolvida',challenge_resolved:'Contestação resolvida',coup_declared:'Golpe declarado',coup_resolved:'Golpe resolvido',assassination_resolved:'Assassinato resolvido',religion_converted:'Conversão religiosa',asylum_claimed:'Reivindicação do Asilo',asylum_claim_resolved:'Asilo reivindicado',asylum_challenge_resolved:'Contestação do Asilo',ambassador_exchange_resolved:'Troca do Embaixador',inquisitor_inspection_resolved:'Inspeção do Inquisidor'};
+const eventLabels={game_prepared:'Partida preparada',income_taken:'Renda extra',action_declared:'Ação declarada',action_blocked:'Bloqueio declarado',action_resolved:'Ação resolvida',challenge_resolved:'Contestação resolvida',coup_declared:'Golpe declarado',coup_resolved:'Golpe resolvido',assassination_resolved:'Assassinato resolvido',religion_converted:'Conversão religiosa',asylum_claimed:'Reivindicação do Asilo',asylum_claim_resolved:'Asilo reivindicado',asylum_challenge_resolved:'Contestação do Asilo',ambassador_exchange_resolved:'Troca do Embaixador',inquisitor_inspection_resolved:'Inspeção do Inquisidor',player_surrendered:'Desistência'};
 let roomId=null,gameId=null,roomCode='',lobby=null,game=null,myCards=[],specialOptions=null,channel=null,subscribedGameId=null,poll=null,selectedCard=null;
 let busy=false;
 
@@ -249,6 +249,7 @@ async function doAction(action){
  }catch(e){showError(e);}finally{setBusy(false);}
 }
 $('open-card-guide').addEventListener('click',()=>show('card-guide'));
+$('leave-game-button').addEventListener('click',async()=>{if(busy)return;if(!confirm('Desistir desta partida? Você perderá todas as suas influências e será eliminado.'))return;setBusy(true);msg('game-message','',false);try{await rpc('coup_surrender_game',{p_game_id:gameId});if(channel){await db.removeChannel(channel);channel=null;subscribedGameId=null;}localStorage.removeItem('coup_room_id');localStorage.removeItem('coup_room_code');localStorage.removeItem('coup_game_id');roomId=null;gameId=null;roomCode='';lobby=null;game=null;myCards=[];hide('game');hide('lobby');show('entry');msg('create-error','Você saiu da partida.',false);}catch(e){showError(e);}finally{setBusy(false);}});
 $('close-card-guide').addEventListener('click',()=>hide('card-guide'));
 $('card-guide').addEventListener('click',e=>{if(e.target.id==='card-guide')hide('card-guide');});
 document.addEventListener('click',e=>{const rule=e.target.closest('[data-rule]');if(rule){const item=ruleDetails[rule.dataset.rule];if(item){$('rule-detail').innerHTML='<h3>'+esc(item[0])+'</h3><p>'+esc(item[1])+'</p>';document.querySelectorAll('[data-rule]').forEach(b=>b.classList.toggle('selected',b===rule));}}});

@@ -257,6 +257,7 @@ $('create-form').addEventListener('submit',async e=>{
  try{await ensureGuest();const rows=await rpc('coup_create_room',{p_display_name:$('create-name').value.trim(),p_mode:$('create-mode').value});const row=normalizeRow(rows);roomId=row.room_id;roomCode=row.room_code;saveRoom();await subscribe();await refreshLobby();}
  catch(err){msg('create-error',err.message);}finally{setBusy(false);}
 });
+window.coupReady = true;
 $('join-form').addEventListener('submit',async e=>{
  e.preventDefault();if(busy)return;setBusy(true);msg('join-error','',false);
  try{await ensureGuest();const rows=await rpc('coup_join_room',{p_code:$('join-code').value.trim().toUpperCase(),p_display_name:$('join-name').value.trim()});const row=normalizeRow(rows);roomId=row.room_id;roomCode=row.room_code;saveRoom();await subscribe();await refreshLobby();}

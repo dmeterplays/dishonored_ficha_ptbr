@@ -126,7 +126,7 @@ function renderActions(){
  }
  root.innerHTML=html;
 }
-function renderPending(claimantId){
+function canChallenge(claimantId){
  const me=currentPlayer(),claimant=game.players.find(p=>p.id===claimantId);
  if(!me||me.id===claimantId)return false;
  if(game.mode!=='religious')return true;

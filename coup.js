@@ -265,7 +265,35 @@ async function doAction(action){
  }catch(e){showError(e);}finally{setBusy(false);}
 }
 $('open-card-guide').addEventListener('click',()=>show('card-guide'));
-$('leave-game-button').addEventListener('click',async()=>{if(busy)return;if(!confirm('Desistir desta partida? Você perderá todas as suas influências e será eliminado.'))return;setBusy(true);msg('game-message','',false);try{await rpc('coup_surrender_game',{p_game_id:gameId});if(channel){await db.removeChannel(channel);channel=null;subscribedGameId=null;}localStorage.removeItem('coup_room_id');localStorage.removeItem('coup_room_code');localStorage.removeItem('coup_game_id');roomId=null;gameId=null;roomCode='';lobby=null;game=null;myCards=[];hide('game');hide('lobby');show('entry');msg('create-error','Você saiu da partida.',false);}catch(e){showError(e);}finally{setBusy(false);}});
+async function leaveCurrentGame(){
+ if(busy)return;
+ if(!gameId){alert('Não foi possível identificar esta partida. Atualize a página e tente novamente.');return;}
+ if(!window.confirm('Desistir desta partida? Você perderá todas as suas influências e será eliminado.'))return;
+ const button=$('leave-game-button');
+ setBusy(true);if(button)button.disabled=true;
+ msg('game-message','Processando sua desistência...',false);
+ try{
+  const result=await rpc('coup_surrender_game',{p_game_id:gameId});
+  if(!result||result.success!==true)throw new Error('O servidor não confirmou sua desistência.');
+  if(channel){await db.removeChannel(channel);channel=null;subscribedGameId=null;}
+  localStorage.removeItem('coup_room_id');localStorage.removeItem('coup_room_code');localStorage.removeItem('coup_game_id');
+  roomId=null;gameId=null;roomCode='';lobby=null;game=null;myCards=[];
+  hide('game');hide('lobby');show('entry');
+  msg('create-error','Você saiu da partida.',false);
+ }catch(e){
+  const detail=e?.message||String(e);
+  msg('game-message','Não foi possível sair: '+detail,true);
+  alert('Não foi possível sair da partida. '+detail);
+ }finally{
+  setBusy(false);if(button)button.disabled=false;
+ }
+}
+document.addEventListener('click',e=>{
+ const leave=e.target.closest('#leave-game-button');
+ if(!leave)return;
+ e.preventDefault();e.stopPropagation();
+ leaveCurrentGame();
+},true);
 $('close-card-guide').addEventListener('click',()=>hide('card-guide'));
 $('card-guide').addEventListener('click',e=>{if(e.target.id==='card-guide')hide('card-guide');});
 document.addEventListener('click',e=>{const rule=e.target.closest('[data-rule]');if(rule){const item=ruleDetails[rule.dataset.rule];if(item){$('rule-detail').innerHTML='<h3>'+esc(item[0])+'</h3><p>'+esc(item[1])+'</p>';document.querySelectorAll('[data-rule]').forEach(b=>b.classList.toggle('selected',b===rule));}}});

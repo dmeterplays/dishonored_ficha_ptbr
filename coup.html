@@ -96,6 +96,29 @@
   </main>
   <footer>COUP ONLINE <span>·</span> Uma adaptação multiplayer</footer>
 </div>
-<script type="module" src="./coup.js?v=11"></script>
+<script>
+window.coupReady = false;
+window.addEventListener('error', function(e) {
+  var box = document.getElementById('create-error');
+  if (box && !window.coupReady) box.textContent = 'Erro ao carregar o jogo: ' + (e.message || 'falha no JavaScript') + '. Atualize a página; se persistir, envie esta mensagem.';
+});
+window.addEventListener('unhandledrejection', function(e) {
+  var box = document.getElementById('create-error');
+  if (box) box.textContent = 'Falha de inicialização: ' + (e.reason && e.reason.message ? e.reason.message : String(e.reason));
+});
+document.addEventListener('submit', function(e) {
+  if (e.target && (e.target.id === 'create-form' || e.target.id === 'join-form')) {
+    e.preventDefault();
+    if (!window.coupReady) {
+      var box = document.getElementById(e.target.id === 'create-form' ? 'create-error' : 'join-error');
+      if (box) box.textContent = 'O JavaScript do jogo ainda não carregou. Verifique a conexão e atualize a página. Erro: ' + (window.coupLoadError || 'módulo não inicializado');
+    }
+  }
+}, true);
+window.addEventListener('error', function(e) {
+  if (e.target && e.target.tagName === 'SCRIPT') window.coupLoadError = 'não foi possível carregar ' + e.target.src;
+}, true);
+</script>
+<script type="module" src="./coup.js?v=12"></script>
 </body>
 </html>

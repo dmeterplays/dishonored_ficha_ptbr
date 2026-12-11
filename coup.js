@@ -256,7 +256,7 @@ $('ready-button').addEventListener('click',async()=>{setBusy(true);try{const me=
 $('start-button').addEventListener('click',async()=>{setBusy(true);try{const result=await rpc('coup_prepare_game',{p_room_id:roomId});gameId=result.game_id;saveRoom();await refreshGame();}catch(e){msg('lobby-message',e.message);}finally{setBusy(false);}});
 $('leave-button').addEventListener('click',async()=>{setBusy(true);try{await rpc('coup_leave_room',{p_room_id:roomId});localStorage.removeItem('coup_room_id');localStorage.removeItem('coup_room_code');localStorage.removeItem('coup_game_id');roomId=null;gameId=null;hide('lobby');show('entry');}catch(e){msg('lobby-message',e.message);}finally{setBusy(false);}});
 $('copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(roomCode);$('copy-code').textContent='Copiado!';setTimeout(()=>$('copy-code').textContent='Copiar',1200);}catch{}});
-$('back-entry').addEventListener('click',()=>{hide('game');show('entry');});
+$('back-entry').addEventListener('click',()=>location.reload());
 async function boot(){
  try{await ensureGuest();$('session-label').textContent='Sessão de convidado ativa';const saved=localStorage.getItem('coup_room_id');if(saved){roomId=saved;roomCode=localStorage.getItem('coup_room_code')||'';await subscribe();await refreshLobby();}else show('entry');
  }catch(e){msg('create-error','Não foi possível iniciar sessão de convidado: '+e.message);}

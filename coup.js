@@ -5,7 +5,7 @@ const db=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storageKey:'c
 const $=id=>document.getElementById(id);
 const labels={duke:'Duque',captain:'Capitão',ambassador:'Embaixador',contessa:'Condessa',assassin:'Assassino',inquisitor:'Inquisidor'};
 const eventLabels={game_prepared:'Partida preparada',income_taken:'Renda extra',action_declared:'Ação declarada',action_blocked:'Bloqueio declarado',action_resolved:'Ação resolvida',challenge_resolved:'Contestação resolvida',coup_declared:'Golpe declarado',coup_resolved:'Golpe resolvido',assassination_resolved:'Assassinato resolvido',religion_converted:'Conversão religiosa',asylum_claimed:'Reivindicação do Asilo',asylum_claim_resolved:'Asilo reivindicado',asylum_challenge_resolved:'Contestação do Asilo',ambassador_exchange_resolved:'Troca do Embaixador',inquisitor_inspection_resolved:'Inspeção do Inquisidor'};
-let roomId=null,gameId=null,roomCode='',lobby=null,game=null,myCards=[],specialOptions=null,channel=null,poll=null,selectedCard=null;
+let roomId=null,gameId=null,roomCode='',lobby=null,game=null,myCards=[],specialOptions=null,channel=null,subscribedGameId=null,poll=null,selectedCard=null;
 let busy=false;
 
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -31,7 +31,7 @@ async function refreshLobby(){
  if(!roomId)return;
  lobby=await rpc('coup_get_lobby',{p_room_id:roomId});
  roomCode=lobby.room.code;
- if(lobby.room.game_id){gameId=lobby.room.game_id;saveRoom();await refreshGame();return;}
+ if(lobby.room.game_id){gameId=lobby.room.game_id;saveRoom();await subscribe();await refreshGame();return;}
  renderLobby();
 }
 function renderLobby(){
@@ -47,14 +47,19 @@ function renderLobby(){
  msg('lobby-message','',false);
 }
 async function subscribe(){
+ const desiredGameId=gameId||'';
+ if(channel&&subscribedGameId===desiredGameId)return;
  if(channel)await db.removeChannel(channel);
- channel=db.channel('coup-room-'+roomId)
+ let builder=db.channel('coup-room-'+roomId)
   .on('postgres_changes',{event:'*',schema:'public',table:'coup_players',filter:'room_id=eq.'+roomId},()=>refreshLobby().catch(showError))
   .on('postgres_changes',{event:'*',schema:'public',table:'coup_rooms',filter:'id=eq.'+roomId},()=>refreshLobby().catch(showError))
-  .subscribe();
+  .on('postgres_changes',{event:'*',schema:'public',table:'coup_games',filter:'room_id=eq.'+roomId},()=>{if(gameId)refreshGame().catch(showError);else refreshLobby().catch(showError);});
+ if(gameId)builder=builder.on('postgres_changes',{event:'INSERT',schema:'public',table:'coup_game_events',filter:'game_id=eq.'+gameId},()=>refreshGame().catch(showError));
+ channel=builder.subscribe();subscribedGameId=desiredGameId;
 }
 async function refreshGame(){
  if(!gameId)return;
+ await subscribe();
  game=await rpc('coup_get_game_state',{p_game_id:gameId});
  myCards=await rpc('coup_get_my_cards',{p_game_id:gameId});
  specialOptions=null;

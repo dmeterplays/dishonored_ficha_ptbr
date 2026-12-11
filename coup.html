@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10100f">
+<title>Coup Online</title>
+<link rel="stylesheet" href="./coup.css?v=1">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="./">COUP <span>ONLINE</span></a>
+    <div id="session-label" class="session-label">Convidado</div>
+  </header>
+  <main>
+    <section id="entry" class="panel entry-grid">
+      <div>
+        <p class="eyebrow">Jogo de blefe · Multiplayer</p>
+        <h1>Entre na disputa.</h1>
+        <p class="muted">Crie uma sala privada ou entre usando o código de convite. Não é necessário criar uma conta.</p>
+        <div class="rules-mini">
+          <span>2 influências</span><span>2 moedas iniciais</span><span>7 moedas = golpe</span><span>10 moedas = golpe obrigatório</span>
+        </div>
+      </div>
+      <div class="entry-forms">
+        <form id="create-form" class="subpanel">
+          <h2>Criar sala</h2>
+          <label for="create-name">Seu nome</label>
+          <input id="create-name" maxlength="24" required placeholder="Como quer aparecer?">
+          <label for="create-mode">Modo de jogo</label>
+          <select id="create-mode"><option value="classic">Clássico</option><option value="religious">Religioso</option></select>
+          <button class="primary" type="submit">Criar sala</button>
+          <p id="create-error" class="message"></p>
+        </form>
+        <form id="join-form" class="subpanel">
+          <h2>Entrar em sala</h2>
+          <label for="join-name">Seu nome</label>
+          <input id="join-name" maxlength="24" required placeholder="Como quer aparecer?">
+          <label for="join-code">Código da sala</label>
+          <input id="join-code" maxlength="10" required placeholder="Ex.: 7FA21B90" autocomplete="off">
+          <button class="secondary" type="submit">Entrar na sala</button>
+          <p id="join-error" class="message"></p>
+        </form>
+      </div>
+    </section>
+
+    <section id="lobby" class="panel hidden">
+      <div class="section-head">
+        <div><p class="eyebrow">Sala privada</p><h1>Preparação da partida</h1></div>
+        <div class="room-code">CÓDIGO <strong id="room-code">--------</strong><button id="copy-code" class="small-button">Copiar</button></div>
+      </div>
+      <p id="lobby-description" class="muted"></p>
+      <div id="lobby-players" class="player-grid"></div>
+      <div class="lobby-actions">
+        <button id="ready-button" class="secondary">Estou pronto</button>
+        <button id="start-button" class="primary hidden">Iniciar partida</button>
+        <button id="leave-button" class="ghost">Sair da sala</button>
+      </div>
+      <p id="lobby-message" class="message"></p>
+    </section>
+
+    <section id="game" class="hidden">
+      <div class="game-heading panel">
+        <div><p class="eyebrow">Partida em andamento</p><h1>COUP</h1><p id="game-subtitle" class="muted"></p></div>
+        <div class="game-stat"><span>ASILO</span><strong id="asylum-coins">0</strong><small>moedas</small></div>
+        <div class="game-stat"><span>BARALHO</span><strong id="deck-count">0</strong><small>cartas</small></div>
+      </div>
+      <div class="game-layout">
+        <div class="main-column">
+          <section class="panel">
+            <div class="section-head"><h2>Jogadores</h2><span id="turn-label" class="turn-label"></span></div>
+            <div id="game-players" class="player-grid"></div>
+          </section>
+          <section class="panel">
+            <div class="section-head"><h2>Suas influências</h2><span class="muted">Visíveis somente para você</span></div>
+            <div id="my-cards" class="my-cards"></div>
+          </section>
+          <section id="pending-panel" class="panel hidden">
+            <p class="eyebrow">Aguardando resposta</p><h2 id="pending-title">Ação pendente</h2>
+            <div id="pending-content"></div>
+          </section>
+          <section id="actions-panel" class="panel">
+            <div class="section-head"><h2>Sua jogada</h2><span id="turn-hint" class="muted"></span></div>
+            <div id="actions" class="action-grid"></div>
+          </section>
+        </div>
+        <aside class="side-column">
+          <section class="panel"><h2>Cartas mortas</h2><div id="dead-cards" class="dead-list"></div></section>
+          <section class="panel"><h2>Histórico</h2><div id="event-log" class="event-log"></div></section>
+          <section class="panel"><button id="back-entry" class="ghost full">Voltar à entrada</button><p class="tiny muted">Sua sessão de convidado fica salva neste navegador.</p></section>
+        </aside>
+      </div>
+      <p id="game-message" class="message global-message"></p>
+    </section>
+  </main>
+  <footer>COUP ONLINE <span>·</span> Uma adaptação multiplayer</footer>
+</div>
+<script type="module" src="./coup.js?v=1"></script>
+</body>
+</html>

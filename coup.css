@@ -12,3 +12,31 @@ main{min-height:calc(100vh - 130px)}.panel,.subpanel{background:linear-gradient(
 .action-grid{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.action-grid button{font-size:15px}.action-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.action-form select{max-width:230px;margin:0}.pending-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}.choice-row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.choice-row label{font:14px 'Crimson Text',serif;color:var(--ink);text-transform:none;letter-spacing:0;display:flex;align-items:center;gap:6px}.choice-row input{width:auto;margin:0}.dead-list{display:flex;flex-wrap:wrap;gap:6px}.dead-card{font:11px Cinzel,serif;color:#c6bba5;border:1px solid var(--line);padding:6px 8px;background:#11110f}.event-log{max-height:420px;overflow:auto}.event{border-bottom:1px solid var(--line);padding:8px 0;font-size:14px;color:var(--muted)}.event:last-child{border:0}.event strong{color:var(--ink)}.global-message{padding:0 5px}.turn-hint{font-size:13px}.card-select{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.card-select button{min-width:105px}.card-select button.selected{border-color:var(--gold);background:#3a3020}.tiny-note{font-size:13px;color:var(--muted)}footer{text-align:center;color:#706b60;font:10px Cinzel,serif;letter-spacing:.15em;padding:25px 0}footer span{color:var(--red)}
 @media(max-width:850px){.entry-grid{grid-template-columns:1fr}.game-layout{grid-template-columns:1fr}.side-column{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side-column .panel{margin:0}.side-column .panel:last-child{grid-column:1/-1}}
 @media(max-width:600px){.app{padding:0 12px}.topbar{margin-bottom:14px}.entry-forms{grid-template-columns:1fr}.panel{padding:16px}.game-heading{flex-wrap:wrap;gap:14px}.game-stat{padding-left:12px;min-width:70px}.game-stat:first-of-type{border-left:0}.side-column{display:block}.side-column .panel{margin-bottom:12px}.section-head{align-items:flex-start;flex-direction:column}.room-code{flex-wrap:wrap}.influence-card{width:calc(50% - 6px);min-height:150px}.player-grid{grid-template-columns:1fr 1fr}.player-card{padding:10px}}
+
+
+/* Layout de mesa: jogadores em coluna à esquerda, jogadas centralizadas. */
+.game-layout{grid-template-columns:minmax(190px,230px) minmax(0,1fr) minmax(230px,270px);align-items:start}
+.players-column{min-width:0}
+.players-column .player-grid{grid-template-columns:1fr;gap:8px;margin-top:14px}
+.players-column .player-card{padding:12px}
+#actions-panel .section-head{justify-content:center;flex-direction:column;text-align:center;gap:6px}
+#actions{justify-content:center;align-items:center}
+#actions .action-form{justify-content:center}
+#actions>button{min-width:180px}
+@media(max-width:1000px){
+ .game-layout{grid-template-columns:minmax(175px,210px) minmax(0,1fr)}
+ .side-column{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ .side-column .panel{margin:0}
+ .side-column .panel:last-child{grid-column:1/-1}
+}
+@media(max-width:700px){
+ .game-layout{grid-template-columns:1fr}
+ .players-column{grid-row:1}
+ .players-column .player-grid{grid-template-columns:1fr}
+ .side-column{grid-column:auto;display:block}
+ .side-column .panel{margin-bottom:12px}
+ .side-column .panel:last-child{grid-column:auto}
+ #actions .action-form{width:100%}
+ #actions .action-form select{max-width:none;flex:1;min-width:130px}
+ #actions>button{width:100%}
+}

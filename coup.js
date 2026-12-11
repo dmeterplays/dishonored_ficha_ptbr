@@ -135,23 +135,26 @@ function renderPending(){
   title='Ação: '+({foreign_aid:'Ajuda externa',steal:'Roubo',assassinate:'Assassinato',ambassador_exchange:'Embaixador',inquisitor_inspect:'Inquisidor'}[a.action_type]||a.action_type);
   if(a.status==='awaiting_response'){
    html='<p>'+esc(a.actor_name)+' declarou '+esc(labels[a.claimed_character]||a.action_type)+'. Você pode contestar a declaração ou passar.</p><div class="pending-actions">';
-   if(me.id!==a.actor_player_id)html+='<button data-action="pass-response">Passar</button>';
-   if(a.claimed_character&&canChallenge(a.actor_player_id))html+='<button class="secondary" data-action="challenge-action">Contestar declaração</button>';
+   const alreadyResponded=(a.responses||[]).some(r=>r.player_id===me.id);
+   if(me.id!==a.actor_player_id&&!alreadyResponded)html+='<button data-action="pass-response">Passar</button>';
+   if(a.claimed_character&&canChallenge(a.actor_player_id)&&!alreadyResponded)html+='<button class="secondary" data-action="challenge-action">Contestar declaração</button>';
    html+='</div>';
   }else if(a.status==='awaiting_block'){
    html='<p>'+esc(a.actor_name)+' aguarda respostas para '+esc(a.action_type)+'.</p><div class="pending-actions">';
-   const canRespondToBlock=(a.action_type==='foreign_aid'&&me.id!==a.actor_player_id)||((a.action_type==='steal'||a.action_type==='assassinate')&&me.id===a.target_player_id);
+   const alreadyResponded=(a.responses||[]).some(r=>r.player_id===me.id);
+   const canRespondToBlock=((a.action_type==='foreign_aid'&&me.id!==a.actor_player_id)||((a.action_type==='steal'||a.action_type==='assassinate')&&me.id===a.target_player_id))&&!alreadyResponded;
    if(canRespondToBlock)html+='<button data-action="pass-response">Passar</button>';
    const canBlock=(a.action_type==='foreign_aid'&&me.id!==a.actor_player_id)||((a.action_type==='steal'||a.action_type==='assassinate')&&me.id===a.target_player_id);
-   if(canBlock){
+   if(canBlock&&!alreadyResponded){
     const opts=a.action_type==='foreign_aid'?['duke']:a.action_type==='steal'?['captain','ambassador','inquisitor']:['contessa'];
     html+='<select id="block-character">'+opts.map(x=>'<option value="'+x+'">'+labels[x]+'</option>').join('')+'</select><button class="secondary" data-action="block">Bloquear</button>';
    }
    html+='</div>';
   }else if(a.status==='awaiting_block_challenge'){
    html='<p>'+esc(a.blocker_name)+' bloqueou usando '+esc(labels[a.blocker_character]||a.blocker_character)+'.</p><div class="pending-actions">';
-   if(me.id!==a.actor_player_id&&me.id!==a.blocker_player_id)html+='<button data-action="pass-response">Passar</button>';
-   if(canChallenge(a.blocker_player_id))html+='<button class="secondary" data-action="challenge-block">Contestar bloqueio</button>';
+   const alreadyResponded=(a.responses||[]).some(r=>r.player_id===me.id);
+   if(me.id!==a.actor_player_id&&me.id!==a.blocker_player_id&&!alreadyResponded)html+='<button data-action="pass-response">Passar</button>';
+   if(canChallenge(a.blocker_player_id)&&!alreadyResponded)html+='<button class="secondary" data-action="challenge-block">Contestar bloqueio</button>';
    html+='</div>';
   }else if(a.status==='resolving'&&a.pending_challenge){
    html='<p>Uma declaração foi contestada. O jogador que perdeu deve escolher uma influência para revelar.</p>';
@@ -177,8 +180,10 @@ function renderPending(){
   title='Reivindicação do Asilo';
   if(asylum.status==='awaiting_response'){
    if(me.id!==asylum.actor_player_id){
-    html='<p>'+esc(asylum.actor_name)+' afirma que não possui o Duque e reivindica '+game.asylum_coins+' moedas.</p><div class="pending-actions"><button data-action="pass-asylum">Passar</button>';
-    if(canChallenge(asylum.actor_player_id))html+='<button class="secondary" data-action="challenge-asylum">Contestar</button>';
+    const alreadyResponded=(asylum.responses||[]).some(r=>r.player_id===me.id);
+    html='<p>'+esc(asylum.actor_name)+' afirma que não possui o Duque e reivindica '+game.asylum_coins+' moedas.</p><div class="pending-actions">';
+    if(!alreadyResponded)html+='<button data-action="pass-asylum">Passar</button>';
+    if(!alreadyResponded&&canChallenge(asylum.actor_player_id))html+='<button class="secondary" data-action="challenge-asylum">Contestar</button>';
     html+='</div>';
    }else html='<p>Você afirmou não possuir o Duque. Aguarde as respostas.</p>';
   }else{

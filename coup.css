@@ -47,3 +47,16 @@ main{min-height:calc(100vh - 130px)}.panel,.subpanel{background:linear-gradient(
 @media(max-width:700px){.game-heading-actions{width:100%;justify-content:stretch}.game-heading-actions button{flex:1}.rule-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.modal-panel{padding:16px}}
 
 .action-owner{width:100%;text-align:center;color:var(--muted);font-size:14px;margin:0 0 5px}.action-owner strong{color:var(--gold);font-family:Cinzel,Georgia,serif;font-size:13px;letter-spacing:.04em}
+
+/* Ações agrupadas por personagem declarado. */
+.action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:12px}
+.action-owner{grid-column:1/-1}
+.action-group{min-width:0;background:#11110f;border:1px solid var(--line);border-radius:4px;padding:13px}
+.action-group-head{display:flex;flex-direction:column;gap:4px;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:10px}
+.action-group-head strong{font:14px Cinzel,Georgia,serif;color:var(--gold);letter-spacing:.06em}
+.action-group-head span{font-size:13px;color:var(--muted);font-style:italic}
+.action-group-body{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.action-group-body>button{flex:1 1 145px}
+.action-group-body .action-form{width:100%;margin:0}
+.action-group-body .action-form select{flex:1;min-width:120px;max-width:none}
+@media(max-width:700px){.action-grid{grid-template-columns:1fr}.action-owner{grid-column:auto}.action-group-body>button{width:100%;flex-basis:100%}}

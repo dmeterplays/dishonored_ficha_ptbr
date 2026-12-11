@@ -83,7 +83,7 @@ function renderGame(){
  renderPending();
  renderActions();
 }
-function eventSummary(e){const p=e.payload||{};if(e.event_type==='player_surrendered')return 'Desistiu da partida e perdeu todas as influências';if(e.event_type==='income_taken')return '+1 moeda';if(e.event_type==='action_resolved')return ({tax:'Imposto do Duque',foreign_aid:'Ajuda externa',steal:'Roubo',assassinate:'Assassinato'}[p.action_type]||p.action_type||'ação')+' · '+(p.amount||0)+' moeda(s)';if(e.event_type==='action_declared')return (p.action_type||'').replace('_',' ')+' · '+(p.claimed_character?labels[p.claimed_character]||p.claimed_character:'');if(e.event_type==='religion_converted')return 'Custo: '+p.cost+' · '+(p.new_religion||'');if(e.event_type==='challenge_resolved')return p.claim_true?'A declaração era verdadeira':'A declaração era falsa';if(e.event_type==='coup_resolved'||e.event_type==='assassination_resolved')return 'Influência revelada: '+(labels[p.revealed_character]||p.revealed_character||'');if(e.event_type==='asylum_claim_resolved')return 'Recebeu '+p.amount_awarded+' moedas';return '';}
+function eventSummary(e){const p=e.payload||{};if(e.event_type==='player_surrendered')return 'Desistiu da partida e perdeu todas as influências';if(e.event_type==='income_taken')return '+1 moeda';if(e.event_type==='action_resolved')return ({tax:'Imposto do Duque',foreign_aid:'Ajuda externa',steal:'Roubo',assassinate:'Assassinato'}[p.action_type]||p.action_type||'ação')+' · '+(p.amount||0)+' moeda(s)';if(e.event_type==='action_declared')return (p.action_type||'').replace('_',' ')+' · '+(p.claimed_character?labels[p.claimed_character]||p.claimed_character:'');if(e.event_type==='religion_converted')return 'Custo: '+p.cost+' · '+(p.new_religion||'');if(e.event_type==='challenge_resolved')return p.claim_true?'A pessoa desafiada realmente tinha a carta declarada':'A pessoa desafiada estava blefando';if(e.event_type==='coup_resolved'||e.event_type==='assassination_resolved')return 'Influência revelada: '+(labels[p.revealed_character]||p.revealed_character||'');if(e.event_type==='asylum_claim_resolved')return 'Recebeu '+p.amount_awarded+' moedas';return '';}
 function renderActions(){
  const root=$('actions');const me=currentPlayer();const pending=game.pending_action||game.pending_coup||game.pending_assassination||game.pending_asylum_claim||game.pending_special_action;
  if(!isMyTurn()||pending||game.game.status==='finished'){
@@ -92,8 +92,8 @@ function renderActions(){
   root.innerHTML='';return;
  }
  $('actions-panel').classList.remove('hidden');
- $('turn-hint').textContent=me.coins>=10?'Você tem 10+ moedas: golpe obrigatório.':'Escolha uma ação.';
- let html='';
+ $('turn-hint').textContent='Ações de '+me.display_name+' · '+(me.coins>=10?'golpe obrigatório (10+ moedas)':'escolha uma ação');
+ let html='<p class="action-owner">Jogador ativo: <strong>'+esc(me.display_name)+'</strong></p>';
  if(me.coins>=10){html='<div class="action-form">'+playerSelect('coup-target',me.id)+'<button class="primary" data-action="coup">Aplicar golpe · 7 moedas</button></div>';}
  else{
   html+='<button data-action="income">Renda extra · +1</button><button data-action="tax">Imposto do Duque · +3</button><button data-action="aid">Ajuda externa · +2</button>';
@@ -110,7 +110,7 @@ function renderActions(){
  }
  root.innerHTML=html;
 }
-function canChallenge(claimantId){
+function renderPending(claimantId){
  const me=currentPlayer(),claimant=game.players.find(p=>p.id===claimantId);
  if(!me||me.id===claimantId)return false;
  if(game.mode!=='religious')return true;
@@ -124,7 +124,7 @@ function renderPending(){
  if(!a&&!coup&&!ass&&!asylum&&!sp){hide('pending-panel');return;}
  show('pending-panel');let title='Ação pendente',html='';
  if(a&&a.status==='resolving'&&ass){
-  title='Assassinato: escolha da influência';
+  title='Assassinato de '+(ass.actor_name||'jogador')+': escolha da influência';
   if(me.id===ass.target_player_id){
    html='<p>Você foi alvo de um assassinato. Escolha uma influência para revelar.</p>'+cardButtons(myCards,'A carta será removida definitivamente do baralho.')+'<button class="secondary" data-action="resolve-assassination">Revelar influência</button>';
   }else html='<p>'+esc(ass.actor_name)+' está tentando assassinar '+esc(ass.target_name)+'.</p>';
@@ -138,7 +138,7 @@ function renderPending(){
    }
   }else html='<p>'+esc(game.players.find(p=>p.id===sp.actor_player_id)?.display_name||'O jogador')+' está resolvendo uma habilidade privada.</p>';
  }else if(a){
-  title='Ação: '+({foreign_aid:'Ajuda externa',tax:'Imposto do Duque',steal:'Roubo',assassinate:'Assassinato',ambassador_exchange:'Embaixador',inquisitor_inspect:'Inquisidor'}[a.action_type]||a.action_type);
+  title='Ação de '+(a.actor_name||'jogador')+': '+({foreign_aid:'Ajuda externa',tax:'Imposto do Duque',steal:'Roubo',assassinate:'Assassinato',ambassador_exchange:'Embaixador',inquisitor_inspect:'Inquisidor'}[a.action_type]||a.action_type);
   if(a.status==='awaiting_response'){
    html='<p>'+esc(a.actor_name)+' declarou '+esc(labels[a.claimed_character]||a.action_type)+'.</p>';
    if(a.next_responder_player_id===me.id){
@@ -179,7 +179,7 @@ function renderPending(){
    html='<p>A ação está sendo resolvida.</p>';
   }
  }else if(coup){
-  title='Golpe: escolha da influência';
+  title='Golpe de '+(coup.actor_name||'jogador')+': escolha da influência';
   if(me.id===coup.actor_player_id){
    const target=game.players.find(p=>p.id===coup.target_player_id);
    html='<p>Escolha uma posição de influência de '+esc(coup.target_name)+'. Você não verá a identidade antes da escolha.</p><div class="card-select">'+(target?.active_card_positions||[]).map(pos=>'<button data-coup-position="'+pos+'">Influência '+(pos+1)+'</button>').join('')+'</div><button class="secondary" data-action="resolve-coup" disabled id="resolve-coup-btn">Confirmar golpe</button>';
@@ -192,7 +192,7 @@ function renderPending(){
   title=sp.operation_type==='ambassador_exchange'?'Troca do Embaixador':'Inspeção do Inquisidor';
   html='<p>O jogador responsável está resolvendo uma habilidade privada.</p>';
  }else if(asylum){
-  title='Reivindicação do Asilo';
+  title='Reivindicação do Asilo de '+(asylum.actor_name||'jogador');
   if(asylum.status==='awaiting_response'){
    if(me.id!==asylum.actor_player_id){
     html='<p>'+esc(asylum.actor_name)+' afirma que não possui o Duque e reivindica '+game.asylum_coins+' moedas.</p>';

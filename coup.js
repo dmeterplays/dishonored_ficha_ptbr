@@ -1,0 +1,225 @@
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.58.0';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './supabase-config.js';
+
+const db=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storageKey:'coup_guest_auth',persistSession:true,autoRefreshToken:true}});
+const $=id=>document.getElementById(id);
+const labels={duke:'Duque',captain:'Capitão',ambassador:'Embaixador',contessa:'Condessa',assassin:'Assassino',inquisitor:'Inquisidor'};
+const eventLabels={game_prepared:'Partida preparada',income_taken:'Renda extra',action_declared:'Ação declarada',action_blocked:'Bloqueio declarado',action_resolved:'Ação resolvida',challenge_resolved:'Contestação resolvida',coup_declared:'Golpe declarado',coup_resolved:'Golpe resolvido',assassination_resolved:'Assassinato resolvido',religion_converted:'Conversão religiosa',asylum_claimed:'Reivindicação do Asilo',asylum_claim_resolved:'Asilo reivindicado',asylum_challenge_resolved:'Contestação do Asilo',ambassador_exchange_resolved:'Troca do Embaixador',inquisitor_inspection_resolved:'Inspeção do Inquisidor'};
+let roomId=null,gameId=null,roomCode='',lobby=null,game=null,myCards=[],specialOptions=null,channel=null,poll=null,selectedCard=null;
+let busy=false;
+
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function msg(id,text,bad=true){$(id).textContent=text||'';$(id).className='message'+(bad?' error':'');}
+function setBusy(v){busy=v;document.querySelectorAll('button').forEach(b=>{if(b.dataset.keepEnabled!=='1')b.disabled=v;});}
+async function rpc(name,args={}){const {data,error}=await db.rpc(name,args);if(error)throw new Error(error.message);return data;}
+async function ensureGuest(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){const {data,error}=await db.auth.signInAnonymously();if(error)throw error;return data.user;}
+ return session.user;
+}
+function saveRoom(){localStorage.setItem('coup_room_id',roomId||'');localStorage.setItem('coup_room_code',roomCode||'');localStorage.setItem('coup_game_id',gameId||'');}
+function normalizeRow(data){return Array.isArray(data)?data[0]:data;}
+function show(id){$(id).classList.remove('hidden');}
+function hide(id){$(id).classList.add('hidden');}
+function currentPlayer(){return game?.players?.find(p=>p.is_me)||null;}
+function isMyTurn(){return !!game&&game.game.active_player_id===currentPlayer()?.id&&game.game.status!=='finished';}
+function alivePlayers(){return (game?.players||[]).filter(p=>p.influences_remaining>0);}
+function targets(excludeId){return alivePlayers().filter(p=>p.id!==excludeId);}
+function playerSelect(id,excludeId){return '<select id="'+id+'"><option value="">Escolha o alvo</option>'+targets(excludeId).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.display_name)+'</option>').join('')+'</select>';}
+function cardButtons(cards,actionLabel){return '<div class="card-select">'+cards.map(c=>'<button type="button" data-card-position="'+c.card_position+'">'+esc(labels[c.character]||c.character)+' · posição '+(c.card_position+1)+'</button>').join('')+'</div><p class="tiny-note">'+esc(actionLabel||'Selecione uma influência.')+'</p>';}
+async function refreshLobby(){
+ if(!roomId)return;
+ lobby=await rpc('coup_get_lobby',{p_room_id:roomId});
+ roomCode=lobby.room.code;
+ if(lobby.room.game_id){gameId=lobby.room.game_id;saveRoom();await refreshGame();return;}
+ renderLobby();
+}
+function renderLobby(){
+ hide('entry');hide('game');show('lobby');
+ $('room-code').textContent=roomCode;
+ $('lobby-description').textContent=(lobby.room.mode==='religious'?'Modo religioso · Religiões alternadas':'Modo clássico')+' · '+lobby.players.length+' jogador(es)';
+ $('lobby-players').innerHTML=lobby.players.map(p=>'<div class="player-card '+(p.is_me?'me':'')+'"><div class="player-name">'+esc(p.display_name)+(p.is_host?' <span class="host-tag">ANFITRIÃO</span>':'')+'</div><div class="player-meta">'+(p.religion?esc(p.religion==='catholic'?'Católica':'Protestante')+' · ':'')+(p.is_ready?'<span class="ready-tag">PRONTO</span>':'Aguardando')+'</div></div>').join('');
+ const me=lobby.players.find(p=>p.is_me);
+ $('ready-button').textContent=me?.is_ready?'Cancelar prontidão':'Estou pronto';
+ const host=lobby.room.is_host;
+ $('start-button').classList.toggle('hidden',!host);
+ $('start-button').disabled=lobby.players.length<2||!lobby.players.every(p=>p.is_ready);
+ msg('lobby-message','',false);
+}
+async function subscribe(){
+ if(channel)await db.removeChannel(channel);
+ channel=db.channel('coup-room-'+roomId)
+  .on('postgres_changes',{event:'*',schema:'public',table:'coup_players',filter:'room_id=eq.'+roomId},()=>refreshLobby().catch(showError))
+  .on('postgres_changes',{event:'*',schema:'public',table:'coup_rooms',filter:'id=eq.'+roomId},()=>refreshLobby().catch(showError))
+  .subscribe();
+}
+async function refreshGame(){
+ if(!gameId)return;
+ game=await rpc('coup_get_game_state',{p_game_id:gameId});
+ myCards=await rpc('coup_get_my_cards',{p_game_id:gameId});
+ specialOptions=null;
+ if(game.pending_special_action&&game.pending_special_action.actor_player_id===currentPlayer()?.id){
+  try{specialOptions=await rpc('coup_get_special_options',{p_game_id:gameId,p_action_id:game.pending_special_action.action_id});}catch{}
+ }
+ renderGame();
+}
+function renderGame(){
+ hide('entry');hide('lobby');show('game');
+ const me=currentPlayer();
+ $('game-subtitle').textContent='Turno '+game.game.turn_number+' · '+(game.mode==='religious'?'Modo religioso':'Modo clássico');
+ $('asylum-coins').textContent=game.asylum_coins||0;
+ $('deck-count').textContent=game.deck_remaining??'—';
+ $('turn-label').textContent=game.game.status==='finished'?'PARTIDA ENCERRADA':(game.game.active_player_id===me?.id?'SUA VEZ':'AGUARDANDO '+(game.players.find(p=>p.id===game.game.active_player_id)?.display_name||'JOGADOR').toUpperCase());
+ $('game-players').innerHTML=game.players.map(p=>'<div class="player-card '+(p.is_me?'me ':'')+(p.id===game.game.active_player_id?'active':'')+'"><div class="player-name">'+esc(p.display_name)+(p.is_me?' <span class="host-tag">VOCÊ</span>':'')+'</div><div class="player-meta"><span class="player-coins">◈ '+p.coins+' moedas</span> · '+p.influences_remaining+' influência(s)<br>'+(p.religion?esc(p.religion==='catholic'?'Católica':'Protestante'):'Clássico')+'</div></div>').join('');
+ $('my-cards').innerHTML=myCards.length?myCards.map(c=>'<div class="influence-card"><span class="suit">INFLUÊNCIA '+(c.card_position+1)+'</span><strong>'+esc(labels[c.character]||c.character)+'</strong><span class="position">CARTA PRIVADA</span></div>').join(''):'<p class="muted">Você não possui influências.</p>';
+ $('dead-cards').innerHTML=game.revealed_cards?.length?game.revealed_cards.map(c=>'<span class="dead-card">'+esc(labels[c.character]||c.character)+'</span>').join(''):'<span class="muted tiny">Nenhuma carta revelada.</span>';
+ $('event-log').innerHTML=(game.events||[]).map(e=>'<div class="event"><strong>'+esc(e.actor_name||'Sistema')+'</strong> · '+esc(eventLabels[e.event_type]||e.event_type)+'<br><span>'+esc(eventSummary(e))+'</span></div>').join('')||'<p class="muted tiny">Nenhum evento ainda.</p>';
+ renderPending();
+ renderActions();
+}
+function eventSummary(e){const p=e.payload||{};if(e.event_type==='income_taken')return '+1 moeda';if(e.event_type==='action_declared')return (p.action_type||'').replace('_',' ')+' · '+(p.claimed_character?labels[p.claimed_character]||p.claimed_character:'');if(e.event_type==='religion_converted')return 'Custo: '+p.cost+' · '+(p.new_religion||'');if(e.event_type==='challenge_resolved')return p.claim_true?'A declaração era verdadeira':'A declaração era falsa';if(e.event_type==='coup_resolved'||e.event_type==='assassination_resolved')return 'Influência revelada: '+(labels[p.revealed_character]||p.revealed_character||'');if(e.event_type==='asylum_claim_resolved')return 'Recebeu '+p.amount_awarded+' moedas';return '';}
+function renderActions(){
+ const root=$('actions');const me=currentPlayer();const pending=game.pending_action||game.pending_coup||game.pending_assassination||game.pending_asylum_claim||game.pending_special_action;
+ if(!isMyTurn()||pending||game.game.status==='finished'){
+  $('actions-panel').classList.toggle('hidden',!!pending);
+  $('turn-hint').textContent=game.game.status==='finished'?'Partida encerrada':'Aguarde sua vez.';
+  root.innerHTML='';return;
+ }
+ $('actions-panel').classList.remove('hidden');
+ $('turn-hint').textContent=me.coins>=10?'Você tem 10+ moedas: golpe obrigatório.':'Escolha uma ação.';
+ let html='';
+ if(me.coins>=10){html='<div class="action-form">'+playerSelect('coup-target',me.id)+'<button class="primary" data-action="coup">Aplicar golpe · 7 moedas</button></div>';}
+ else{
+  html+='<button data-action="income">Renda extra · +1</button><button data-action="aid">Ajuda externa · +2</button>';
+  html+='<div class="action-form">'+playerSelect('steal-target',me.id)+'<button data-action="steal">Roubar · 2</button></div>';
+  html+='<div class="action-form">'+playerSelect('assassinate-target',me.id)+'<button data-action="assassinate">Assassinar · 3</button></div>';
+  if(me.coins>=7)html+='<div class="action-form">'+playerSelect('coup-target',me.id)+'<button class="primary" data-action="coup">Aplicar golpe · 7</button></div>';
+  html+='<button data-action="ambassador">Troca do Embaixador</button>';
+  html+='<div class="action-form">'+playerSelect('inquisitor-target',me.id)+'<button data-action="inquisitor-target">Inquisidor · inspecionar jogador</button><button data-action="inquisitor-deck">Inquisidor · inspecionar baralho</button></div>';
+  if(game.mode==='religious'){
+   html+='<button data-action="convert-self">Converter minha religião · 1</button>';
+   html+='<div class="action-form">'+playerSelect('convert-target',me.id)+'<button data-action="convert-target">Forçar conversão · 2</button></div>';
+   if(game.asylum_coins>0)html+='<button data-action="asylum-claim">Reivindicar o Asilo · '+game.asylum_coins+' moedas</button>';
+  }
+ }
+ root.innerHTML=html;
+}
+function renderPending(){
+ const box=$('pending-panel'),root=$('pending-content');const me=currentPlayer();
+ const a=game.pending_action,coup=game.pending_coup,ass=game.pending_assassination,asylum=game.pending_asylum_claim,sp=game.pending_special_action;
+ if(!a&&!coup&&!ass&&!asylum&&!sp){hide('pending-panel');return;}
+ show('pending-panel');let title='Ação pendente',html='';
+ if(a){
+  title='Ação: '+({foreign_aid:'Ajuda externa',steal:'Roubo',assassinate:'Assassinato',ambassador_exchange:'Embaixador',inquisitor_inspect:'Inquisidor'}[a.action_type]||a.action_type);
+  if(a.status==='awaiting_response'){
+   html='<p>'+esc(a.actor_name)+' declarou '+esc(labels[a.claimed_character]||a.action_type)+'. Você pode contestar a declaração ou passar.</p><div class="pending-actions"><button data-action="pass-response">Passar</button>';
+   if(a.claimed_character)html+='<button class="secondary" data-action="challenge-action">Contestar declaração</button>';
+   html+='</div>';
+  }else if(a.status==='awaiting_block'){
+   html='<p>'+esc(a.actor_name)+' aguarda respostas para '+esc(a.action_type)+'.</p><div class="pending-actions"><button data-action="pass-response">Passar</button>';
+   const canBlock=(a.action_type==='foreign_aid'&&me.id!==a.actor_player_id)||((a.action_type==='steal'||a.action_type==='assassinate')&&me.id===a.target_player_id);
+   if(canBlock){
+    const opts=a.action_type==='foreign_aid'?['duke']:a.action_type==='steal'?['captain','ambassador','inquisitor']:['contessa'];
+    html+='<select id="block-character">'+opts.map(x=>'<option value="'+x+'">'+labels[x]+'</option>').join('')+'</select><button class="secondary" data-action="block">Bloquear</button>';
+   }
+   html+='</div>';
+  }else if(a.status==='awaiting_block_challenge'){
+   html='<p>'+esc(a.blocker_name)+' bloqueou usando '+esc(labels[a.blocker_character]||a.blocker_character)+'.</p><div class="pending-actions"><button data-action="pass-response">Passar</button><button class="secondary" data-action="challenge-block">Contestar bloqueio</button></div>';
+  }else if(a.status==='resolving'&&a.pending_challenge){
+   html='<p>Uma declaração foi contestada. O jogador que perdeu deve escolher uma influência para revelar.</p>';
+   html+=cardButtons(myCards,'Se você for o perdedor, escolha sua própria carta.');
+   html+='<div class="pending-actions"><button class="secondary" data-action="resolve-challenge">Revelar influência</button></div>';
+  }else if(a.status==='resolving'){
+   html='<p>Resolvendo a habilidade especial. O jogador responsável deve concluir a escolha privada.</p>';
+  }
+ }else if(coup){
+  title='Golpe: escolha da influência';
+  if(me.id===coup.actor_player_id){
+   const target=game.players.find(p=>p.id===coup.target_player_id);
+   html='<p>Escolha uma posição de influência de '+esc(coup.target_name)+'. Você não verá a identidade antes da escolha.</p><div class="card-select">'+(target?.active_card_positions||[]).map(pos=>'<button data-coup-position="'+pos+'">Influência '+(pos+1)+'</button>').join('')+'</div><button class="secondary" data-action="resolve-coup" disabled id="resolve-coup-btn">Confirmar golpe</button>';
+  }else html='<p>'+esc(coup.actor_name)+' está escolhendo qual influência você perderá.</p>';
+ }else if(ass){
+  title='Assassinato: escolha da influência';
+  if(me.id===ass.target_player_id){
+   html='<p>Você foi alvo de um assassinato. Escolha uma influência para revelar.</p>'+cardButtons(myCards,'A carta será removida definitivamente do baralho.')+'<button class="secondary" data-action="resolve-assassination">Revelar influência</button>';
+  }else html='<p>'+esc(ass.actor_name)+' está tentando assassinar '+esc(ass.target_name)+'.</p>';
+ }else if(sp){
+  title=sp.operation_type==='ambassador_exchange'?'Troca do Embaixador':'Inspeção do Inquisidor';
+  if(me.id===sp.actor_player_id&&specialOptions){
+   if(sp.operation_type==='ambassador_exchange'){
+    html='<p>Escolha exatamente duas cartas para manter. As demais voltam ao baralho e são embaralhadas.</p><div class="choice-row">'+specialOptions.options.map(o=>'<label><input type="checkbox" value="'+o.option_id+'" class="keep-option"> '+esc(labels[o.character])+' <small>('+ (o.source_type==='hand'?'sua':'baralho')+')</small></label>').join('')+'</div><button class="secondary" data-action="resolve-ambassador">Confirmar troca</button>';
+   }else{
+    html='<p>Você viu uma carta: <strong>'+esc(labels[specialOptions.revealed_character])+'</strong>.</p><p class="muted">Origem: '+(specialOptions.source_player_name?'jogador '+esc(specialOptions.source_player_name):'baralho')+'. Você pode ficar com ela ou devolver.</p>'+cardButtons(myCards,'Escolha uma das suas cartas para entregar em troca.')+'<div class="pending-actions"><button class="secondary" data-action="inquisitor-exchange">Trocar</button><button data-action="inquisitor-decline">Devolver sem trocar</button></div>';
+   }
+  }else html='<p>'+esc(game.players.find(p=>p.id===sp.actor_player_id)?.display_name||'O jogador')+' está resolvendo uma habilidade privada.</p>';
+ }else if(asylum){
+  title='Reivindicação do Asilo';
+  if(asylum.status==='awaiting_response'){
+   if(me.id!==asylum.actor_player_id)html='<p>'+esc(asylum.actor_name)+' afirma que não possui o Duque e reivindica '+game.asylum_coins+' moedas.</p><div class="pending-actions"><button data-action="pass-asylum">Passar</button><button class="secondary" data-action="challenge-asylum">Contestar</button></div>';
+   else html='<p>Você afirmou não possuir o Duque. Aguarde as respostas.</p>';
+  }else{
+   html='<p>A reivindicação foi contestada. O perdedor deve escolher a influência que será revelada.</p>'+cardButtons(myCards,'Somente o perdedor poderá concluir a contestação.')+'<button class="secondary" data-action="resolve-asylum">Revelar influência</button>';
+  }
+ }
+ $('pending-title').textContent=title;root.innerHTML=html;
+}
+function showError(e){console.error(e);msg('game-message',e.message||String(e));}
+async function doAction(action){
+ if(busy)return;setBusy(true);msg('game-message','',false);
+ try{
+  if(action==='income')await rpc('coup_take_income',{p_game_id:gameId});
+  else if(action==='aid')await rpc('coup_take_foreign_aid',{p_game_id:gameId});
+  else if(action==='steal')await rpc('coup_declare_steal',{p_game_id:gameId,p_target_player_id:$('steal-target').value});
+  else if(action==='assassinate')await rpc('coup_declare_assassination',{p_game_id:gameId,p_target_player_id:$('assassinate-target').value});
+  else if(action==='coup')await rpc('coup_declare_coup',{p_game_id:gameId,p_target_player_id:$('coup-target').value});
+  else if(action==='ambassador')await rpc('coup_declare_ambassador_exchange',{p_game_id:gameId});
+  else if(action==='inquisitor-deck')await rpc('coup_declare_inquisitor_inspection',{p_game_id:gameId,p_target_player_id:null});
+  else if(action==='inquisitor-target')await rpc('coup_declare_inquisitor_inspection',{p_game_id:gameId,p_target_player_id:$('inquisitor-target').value});
+  else if(action==='convert-self')await rpc('coup_convert_religion',{p_game_id:gameId,p_target_player_id:null});
+  else if(action==='convert-target')await rpc('coup_convert_religion',{p_game_id:gameId,p_target_player_id:$('convert-target').value});
+  else if(action==='asylum-claim')await rpc('coup_claim_asylum',{p_game_id:gameId});
+  else if(action==='pass-response')await rpc('coup_pass_response',{p_game_id:gameId,p_action_id:game.pending_action.id});
+  else if(action==='challenge-action')await rpc('coup_challenge_action',{p_game_id:gameId,p_action_id:game.pending_action.id,p_claim_type:'action'});
+  else if(action==='challenge-block')await rpc('coup_challenge_action',{p_game_id:gameId,p_action_id:game.pending_action.id,p_claim_type:'block'});
+  else if(action==='block')await rpc('coup_block_action',{p_game_id:gameId,p_action_id:game.pending_action.id,p_character:$('block-character').value});
+  else if(action==='resolve-challenge')await rpc('coup_resolve_action_challenge',{p_game_id:gameId,p_challenge_id:game.pending_action.pending_challenge.id,p_loser_card_position:selectedCard});
+  else if(action==='resolve-coup')await rpc('coup_resolve_coup',{p_game_id:gameId,p_pending_coup_id:game.pending_coup.id,p_card_position:selectedCard});
+  else if(action==='resolve-assassination')await rpc('coup_resolve_assassination',{p_game_id:gameId,p_pending_assassination_id:game.pending_assassination.id,p_card_position:selectedCard});
+  else if(action==='resolve-ambassador'){
+   const keep=[...document.querySelectorAll('.keep-option:checked')].map(x=>x.value);
+   await rpc('coup_resolve_ambassador_exchange',{p_game_id:gameId,p_action_id:game.pending_special_action.action_id,p_keep_option_ids:keep});
+  }else if(action==='inquisitor-exchange')await rpc('coup_resolve_inquisitor_inspection',{p_game_id:gameId,p_action_id:game.pending_special_action.action_id,p_exchange:true,p_own_card_position:selectedCard});
+  else if(action==='inquisitor-decline')await rpc('coup_resolve_inquisitor_inspection',{p_game_id:gameId,p_action_id:game.pending_special_action.action_id,p_exchange:false,p_own_card_position:null});
+  else if(action==='pass-asylum')await rpc('coup_pass_asylum_response',{p_game_id:gameId,p_claim_id:game.pending_asylum_claim.id});
+  else if(action==='challenge-asylum')await rpc('coup_challenge_asylum',{p_game_id:gameId,p_claim_id:game.pending_asylum_claim.id});
+  else if(action==='resolve-asylum')await rpc('coup_resolve_asylum_challenge',{p_game_id:gameId,p_claim_id:game.pending_asylum_claim.id,p_loser_card_position:selectedCard});
+  selectedCard=null;await refreshGame();
+ }catch(e){showError(e);}finally{setBusy(false);}
+}
+document.addEventListener('click',e=>{
+ const card=e.target.closest('[data-card-position]');if(card){selectedCard=Number(card.dataset.cardPosition);document.querySelectorAll('[data-card-position]').forEach(b=>b.classList.toggle('selected',b===card));return;}
+ const coupPos=e.target.closest('[data-coup-position]');if(coupPos){selectedCard=Number(coupPos.dataset.coupPosition);document.querySelectorAll('[data-coup-position]').forEach(b=>b.classList.toggle('selected',b===coupPos));$('resolve-coup-btn').disabled=false;return;}
+ const btn=e.target.closest('[data-action]');if(btn){const action=btn.dataset.action;if(['steal','assassinate','coup','inquisitor-target','convert-target'].includes(action)){const id=action==='steal'?'steal-target':action==='assassinate'?'assassinate-target':action==='coup'?'coup-target':action==='inquisitor-target'?'inquisitor-target':'convert-target';if(!$(id)?.value){msg('game-message','Escolha um alvo antes de continuar.');return;}}if(['resolve-challenge','resolve-coup','resolve-assassination','inquisitor-exchange','resolve-asylum'].includes(action)&&selectedCard===null){msg('game-message','Selecione uma influência primeiro.');return;}doAction(action);}
+});
+$('create-form').addEventListener('submit',async e=>{
+ e.preventDefault();setBusy(true);msg('create-error','',false);
+ try{await ensureGuest();const rows=await rpc('coup_create_room',{p_display_name:$('create-name').value.trim(),p_mode:$('create-mode').value});const row=normalizeRow(rows);roomId=row.room_id;roomCode=row.room_code;saveRoom();await subscribe();await refreshLobby();}
+ catch(err){msg('create-error',err.message);}finally{setBusy(false);}
+});
+$('join-form').addEventListener('submit',async e=>{
+ e.preventDefault();setBusy(true);msg('join-error','',false);
+ try{await ensureGuest();const rows=await rpc('coup_join_room',{p_code:$('join-code').value.trim().toUpperCase(),p_display_name:$('join-name').value.trim()});const row=normalizeRow(rows);roomId=row.room_id;roomCode=row.room_code;saveRoom();await subscribe();await refreshLobby();}
+ catch(err){msg('join-error',err.message);}finally{setBusy(false);}
+});
+$('ready-button').addEventListener('click',async()=>{setBusy(true);try{const me=lobby.players.find(p=>p.is_me);await rpc('coup_set_ready',{p_room_id:roomId,p_ready:!me.is_ready});await refreshLobby();}catch(e){msg('lobby-message',e.message);}finally{setBusy(false);}});
+$('start-button').addEventListener('click',async()=>{setBusy(true);try{const result=await rpc('coup_prepare_game',{p_room_id:roomId});gameId=result.game_id;saveRoom();await refreshGame();}catch(e){msg('lobby-message',e.message);}finally{setBusy(false);}});
+$('leave-button').addEventListener('click',async()=>{setBusy(true);try{await rpc('coup_leave_room',{p_room_id:roomId});localStorage.removeItem('coup_room_id');localStorage.removeItem('coup_room_code');localStorage.removeItem('coup_game_id');roomId=null;gameId=null;hide('lobby');show('entry');}catch(e){msg('lobby-message',e.message);}finally{setBusy(false);}});
+$('copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(roomCode);$('copy-code').textContent='Copiado!';setTimeout(()=>$('copy-code').textContent='Copiar',1200);}catch{}});
+$('back-entry').addEventListener('click',()=>{hide('game');show('entry');});
+async function boot(){
+ try{await ensureGuest();$('session-label').textContent='Sessão de convidado ativa';const saved=localStorage.getItem('coup_room_id');if(saved){roomId=saved;roomCode=localStorage.getItem('coup_room_code')||'';await subscribe();await refreshLobby();}else show('entry');
+ }catch(e){msg('create-error','Não foi possível iniciar sessão de convidado: '+e.message);}
+}
+boot();
+poll=setInterval(()=>{if(roomId){if(gameId)refreshGame().catch(showError);else refreshLobby().catch(showError);}},2800);
+window.addEventListener('beforeunload',()=>{if(channel)db.removeChannel(channel);if(poll)clearInterval(poll);});

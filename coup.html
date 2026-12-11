@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10100f">
 <title>Coup Online</title>
-<link rel="stylesheet" href="./coup.css?v=11">
+<link rel="stylesheet" href="./coup.css?v=12">
 </head>
 <body>
 <div class="app">
@@ -67,11 +67,13 @@
         <div class="game-stat"><span>BARALHO</span><strong id="deck-count">0</strong><small>cartas</small></div>
       </div>
       <div class="game-layout">
-        <div class="main-column">
+        <aside class="players-column">
           <section class="panel">
             <div class="section-head"><h2>Jogadores</h2><span id="turn-label" class="turn-label"></span></div>
             <div id="game-players" class="player-grid"></div>
           </section>
+        </aside>
+        <div class="main-column">
           <section class="panel">
             <div class="section-head"><h2>Suas influências</h2><span class="muted">Visíveis somente para você</span></div>
             <div id="my-cards" class="my-cards"></div>

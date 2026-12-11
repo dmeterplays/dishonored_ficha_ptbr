@@ -147,7 +147,7 @@ function renderPending(){
  if(a&&a.status==='resolving'&&ass){
   title='Assassinato de '+(ass.actor_name||'jogador')+': escolha da carta';
   if(me.id===ass.target_player_id){
-   html='<p>Você foi alvo de um assassinato. Escolha uma carta para revelar.</p>'+cardButtons(myCards,'A carta será removida definitivamente do baralho.')+'<button class="secondary" data-action="resolve-assassination">Revelar influência</button>';
+   html='<p>Você foi alvo de um assassinato. Escolha uma carta para revelar.</p>'+cardButtons(myCards,'A carta será removida definitivamente do baralho.')+'<button class="secondary" data-action="resolve-assassination">Revelar carta</button>';
   }else html='<p>'+esc(ass.actor_name)+' está tentando assassinar '+esc(ass.target_name)+'.</p>';
  }else if(a&&a.status==='resolving'&&sp){
   title=sp.operation_type==='ambassador_exchange'?'Troca do Embaixador':'Inspeção do Inquisidor';
@@ -190,11 +190,11 @@ function renderPending(){
    const claimantId=challenge.challenged_player_id;
    const claimantHasClaim=me.id===claimantId&&myCards.some(c=>c.character===(challenge.claim_type==='action'?a.claimed_character:a.blocker_character));
    if(me.id===claimantId&&!claimantHasClaim){
-    html='<p>Você não possui o personagem declarado. Escolha uma carta sua para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-challenge">Revelar influência</button>';
+    html='<p>Você não possui o personagem declarado. Escolha uma carta sua para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-challenge">Revelar carta</button>';
    }else if(me.id===claimantId&&claimantHasClaim){
-    html='<p>Você comprovou sua declaração. O desafiante deve escolher uma influência para revelar.</p>';
+    html='<p>Você comprovou sua declaração. O desafiante deve escolher uma carta para revelar.</p>';
    }else if(me.id===challenge.challenger_player_id){
-    html='<p>A declaração foi comprovada. Escolha uma de suas cartas para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-challenge">Revelar influência</button>';
+    html='<p>A declaração foi comprovada. Escolha uma de suas cartas para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-challenge">Revelar carta</button>';
    }else html='<p>A contestação está sendo resolvida pelos jogadores envolvidos.</p>';
   }else if(a.status==='resolving'){
    html='<p>A ação está sendo resolvida.</p>';
@@ -207,7 +207,7 @@ function renderPending(){
   }else html='<p>'+esc(coup.actor_name)+' está escolhendo qual carta você perderá.</p>';
  }else if(ass){
   title='Assassinato: escolha da carta';
-  if(me.id===ass.target_player_id)html='<p>Escolha uma carta para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-assassination">Revelar influência</button>';
+  if(me.id===ass.target_player_id)html='<p>Escolha uma carta para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-assassination">Revelar carta</button>';
   else html='<p>'+esc(ass.actor_name)+' está tentando assassinar '+esc(ass.target_name)+'.</p>';
  }else if(sp){
   title=sp.operation_type==='ambassador_exchange'?'Troca do Embaixador':'Inspeção do Inquisidor';
@@ -228,13 +228,13 @@ function renderPending(){
     if(myCards.some(c=>c.character==='duke'))html='<p>Você possui o Duque. Revele-o para provar que a reivindicação era falsa.</p>'+cardButtons(myCards.filter(c=>c.character==='duke'))+'<button class="secondary" data-action="resolve-asylum">Revelar Duque</button>';
     else html='<p>Você não possui o Duque. O desafiante deve escolher uma carta para perder.</p>';
    }else if(me.id===asylum.challenger_player_id){
-    html='<p>A contestação está sendo resolvida. Se você perdeu, escolha uma influência sua para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-asylum">Revelar influência</button>';
+    html='<p>A contestação está sendo resolvida. Se você perdeu, escolha uma carta sua para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-asylum">Revelar carta</button>';
    }else html='<p>A contestação do Asilo está sendo resolvida pelos jogadores envolvidos.</p>';
   }
  }
  $('pending-title').textContent=title;root.innerHTML=html;
 }
-const ruleDetails={"duke":["Duque","Ação: declare Imposto para receber 3 moedas. Bloqueio: pode impedir a Ajuda Externa de qualquer jogador. A declaração pode ser contestada."],"assassin":["Assassino","Ação: pague 3 moedas para tentar eliminar uma influência de outro jogador. O alvo pode bloquear declarando Condessa. A declaração de Assassino pode ser contestada."],"captain":["Capitão","Ação: roube até 2 moedas de outro jogador. Bloqueio: impede que roubem suas moedas. A declaração pode ser contestada."],"ambassador":["Embaixador","Ação: consulte cartas do baralho e escolha quais manter, devolvendo as demais e embaralhando. Bloqueio: impede roubos contra você."],"contessa":["Condessa","Não possui ação ativa. Bloqueia tentativas de assassinato contra você. A declaração de bloqueio pode ser contestada."],"inquisitor":["Inquisidor","Ação especial: inspecione uma carta de outro jogador ou do baralho e decida se deseja trocá-la por uma das suas. Se não trocar, a carta volta ao seu lugar (a do baralho é embaralhada novamente). Bloqueio: impede roubos contra você."]};
+const ruleDetails={"duke":["Duque","Ação: declare Imposto para receber 3 moedas. Bloqueio: pode impedir a Ajuda Externa de qualquer jogador. A declaração pode ser contestada."],"assassin":["Assassino","Ação: pague 3 moedas para tentar eliminar uma carta de outro jogador. O alvo pode bloquear declarando Condessa. A declaração de Assassino pode ser contestada."],"captain":["Capitão","Ação: roube até 2 moedas de outro jogador. Bloqueio: impede que roubem suas moedas. A declaração pode ser contestada."],"ambassador":["Embaixador","Ação: consulte cartas do baralho e escolha quais manter, devolvendo as demais e embaralhando. Bloqueio: impede roubos contra você."],"contessa":["Condessa","Não possui ação ativa. Bloqueia tentativas de assassinato contra você. A declaração de bloqueio pode ser contestada."],"inquisitor":["Inquisidor","Ação especial: inspecione uma carta de outro jogador ou do baralho e decida se deseja trocá-la por uma das suas. Se não trocar, a carta volta ao seu lugar (a do baralho é embaralhada novamente). Bloqueio: impede roubos contra você."]};
 function showError(e){console.error(e);msg('game-message',e.message||String(e));}
 async function doAction(action,character=null){
  if(busy)return;setBusy(true);msg('game-message','',false);

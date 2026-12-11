@@ -95,7 +95,7 @@ function renderActions(){
  let html='';
  if(me.coins>=10){html='<div class="action-form">'+playerSelect('coup-target',me.id)+'<button class="primary" data-action="coup">Aplicar golpe · 7 moedas</button></div>';}
  else{
-  html+='<button data-action="income">Renda extra · +1</button><button data-action="aid">Ajuda externa · +2</button>';
+  html+='<button data-action="income">Renda extra · +1</button><button data-action="tax">Imposto do Duque · +3</button><button data-action="aid">Ajuda externa · +2</button>';
   html+='<div class="action-form">'+playerSelect('steal-target',me.id)+'<button data-action="steal">Roubar · 2</button></div>';
   html+='<div class="action-form">'+playerSelect('assassinate-target',me.id)+'<button data-action="assassinate">Assassinar · 3</button></div>';
   if(me.coins>=7)html+='<div class="action-form">'+playerSelect('coup-target',me.id)+'<button class="primary" data-action="coup">Aplicar golpe · 7</button></div>';
@@ -137,7 +137,7 @@ function renderPending(){
    }
   }else html='<p>'+esc(game.players.find(p=>p.id===sp.actor_player_id)?.display_name||'O jogador')+' está resolvendo uma habilidade privada.</p>';
  }else if(a){
-  title='Ação: '+({foreign_aid:'Ajuda externa',steal:'Roubo',assassinate:'Assassinato',ambassador_exchange:'Embaixador',inquisitor_inspect:'Inquisidor'}[a.action_type]||a.action_type);
+  title='Ação: '+({foreign_aid:'Ajuda externa',tax:'Imposto do Duque',steal:'Roubo',assassinate:'Assassinato',ambassador_exchange:'Embaixador',inquisitor_inspect:'Inquisidor'}[a.action_type]||a.action_type);
   if(a.status==='awaiting_response'){
    html='<p>'+esc(a.actor_name)+' declarou '+esc(labels[a.claimed_character]||a.action_type)+'.</p>';
    if(a.next_responder_player_id===me.id){
@@ -217,6 +217,7 @@ async function doAction(action){
  if(busy)return;setBusy(true);msg('game-message','',false);
  try{
   if(action==='income')await rpc('coup_take_income',{p_game_id:gameId});
+  else if(action==='tax')await rpc('coup_take_tax',{p_game_id:gameId});
   else if(action==='aid')await rpc('coup_take_foreign_aid',{p_game_id:gameId});
   else if(action==='steal')await rpc('coup_declare_steal',{p_game_id:gameId,p_target_player_id:$('steal-target').value});
   else if(action==='assassinate')await rpc('coup_declare_assassination',{p_game_id:gameId,p_target_player_id:$('assassinate-target').value});

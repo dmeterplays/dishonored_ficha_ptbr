@@ -243,18 +243,18 @@ document.addEventListener('click',e=>{
  const btn=e.target.closest('[data-action]');if(btn){const action=btn.dataset.action;if(['steal','assassinate','coup','inquisitor-target','convert-target'].includes(action)){const id=action==='steal'?'steal-target':action==='assassinate'?'assassinate-target':action==='coup'?'coup-target':action==='inquisitor-target'?'inquisitor-target':'convert-target';if(!$(id)?.value){msg('game-message','Escolha um alvo antes de continuar.');return;}}if(['resolve-challenge','resolve-coup','resolve-assassination','inquisitor-exchange','resolve-asylum'].includes(action)&&selectedCard===null){msg('game-message','Selecione uma influência primeiro.');return;}doAction(action);}
 });
 $('create-form').addEventListener('submit',async e=>{
- e.preventDefault();setBusy(true);msg('create-error','',false);
+ e.preventDefault();if(busy)return;setBusy(true);msg('create-error','',false);
  try{await ensureGuest();const rows=await rpc('coup_create_room',{p_display_name:$('create-name').value.trim(),p_mode:$('create-mode').value});const row=normalizeRow(rows);roomId=row.room_id;roomCode=row.room_code;saveRoom();await subscribe();await refreshLobby();}
  catch(err){msg('create-error',err.message);}finally{setBusy(false);}
 });
 $('join-form').addEventListener('submit',async e=>{
- e.preventDefault();setBusy(true);msg('join-error','',false);
+ e.preventDefault();if(busy)return;setBusy(true);msg('join-error','',false);
  try{await ensureGuest();const rows=await rpc('coup_join_room',{p_code:$('join-code').value.trim().toUpperCase(),p_display_name:$('join-name').value.trim()});const row=normalizeRow(rows);roomId=row.room_id;roomCode=row.room_code;saveRoom();await subscribe();await refreshLobby();}
  catch(err){msg('join-error',err.message);}finally{setBusy(false);}
 });
-$('ready-button').addEventListener('click',async()=>{setBusy(true);try{const me=lobby.players.find(p=>p.is_me);await rpc('coup_set_ready',{p_room_id:roomId,p_ready:!me.is_ready});await refreshLobby();}catch(e){msg('lobby-message',e.message);}finally{setBusy(false);}});
-$('start-button').addEventListener('click',async()=>{setBusy(true);try{const result=await rpc('coup_prepare_game',{p_room_id:roomId});gameId=result.game_id;saveRoom();await refreshGame();}catch(e){msg('lobby-message',e.message);}finally{setBusy(false);}});
-$('leave-button').addEventListener('click',async()=>{setBusy(true);try{await rpc('coup_leave_room',{p_room_id:roomId});localStorage.removeItem('coup_room_id');localStorage.removeItem('coup_room_code');localStorage.removeItem('coup_game_id');roomId=null;gameId=null;hide('lobby');show('entry');}catch(e){msg('lobby-message',e.message);}finally{setBusy(false);}});
+$('ready-button').addEventListener('click',async()=>{if(busy)return;setBusy(true);try{const me=lobby.players.find(p=>p.is_me);await rpc('coup_set_ready',{p_room_id:roomId,p_ready:!me.is_ready});await refreshLobby();}catch(e){msg('lobby-message',e.message);}finally{setBusy(false);}});
+$('start-button').addEventListener('click',async()=>{if(busy)return;setBusy(true);try{const result=await rpc('coup_prepare_game',{p_room_id:roomId});gameId=result.game_id;saveRoom();await refreshGame();}catch(e){msg('lobby-message',e.message);}finally{setBusy(false);}});
+$('leave-button').addEventListener('click',async()=>{if(busy)return;setBusy(true);try{await rpc('coup_leave_room',{p_room_id:roomId});localStorage.removeItem('coup_room_id');localStorage.removeItem('coup_room_code');localStorage.removeItem('coup_game_id');roomId=null;gameId=null;hide('lobby');show('entry');}catch(e){msg('lobby-message',e.message);}finally{setBusy(false);}});
 $('copy-code').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(roomCode);$('copy-code').textContent='Copiado!';setTimeout(()=>$('copy-code').textContent='Copiar',1200);}catch{}});
 $('back-entry').addEventListener('click',()=>location.reload());
 async function boot(){

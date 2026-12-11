@@ -105,11 +105,12 @@ function renderActions(){
  root.innerHTML=html;
 }
 function canChallenge(claimantId){
+ const me=currentPlayer(),claimant=game.players.find(p=>p.id===claimantId);
+ if(!me||me.id===claimantId)return false;
  if(game.mode!=='religious')return true;
  const religions=new Set(alivePlayers().map(p=>p.religion).filter(Boolean));
  if(religions.size<=1)return true;
- const me=currentPlayer(),claimant=game.players.find(p=>p.id===claimantId);
- return !me||!claimant||me.religion!==claimant.religion;
+ return !claimant||me.religion!==claimant.religion;
 }
 function renderPending(){
  const root=$('pending-content'),me=currentPlayer();
@@ -133,11 +134,14 @@ function renderPending(){
  }else if(a){
   title='Ação: '+({foreign_aid:'Ajuda externa',steal:'Roubo',assassinate:'Assassinato',ambassador_exchange:'Embaixador',inquisitor_inspect:'Inquisidor'}[a.action_type]||a.action_type);
   if(a.status==='awaiting_response'){
-   html='<p>'+esc(a.actor_name)+' declarou '+esc(labels[a.claimed_character]||a.action_type)+'. Você pode contestar a declaração ou passar.</p><div class="pending-actions"><button data-action="pass-response">Passar</button>';
+   html='<p>'+esc(a.actor_name)+' declarou '+esc(labels[a.claimed_character]||a.action_type)+'. Você pode contestar a declaração ou passar.</p><div class="pending-actions">';
+   if(me.id!==a.actor_player_id)html+='<button data-action="pass-response">Passar</button>';
    if(a.claimed_character&&canChallenge(a.actor_player_id))html+='<button class="secondary" data-action="challenge-action">Contestar declaração</button>';
    html+='</div>';
   }else if(a.status==='awaiting_block'){
-   html='<p>'+esc(a.actor_name)+' aguarda respostas para '+esc(a.action_type)+'.</p><div class="pending-actions"><button data-action="pass-response">Passar</button>';
+   html='<p>'+esc(a.actor_name)+' aguarda respostas para '+esc(a.action_type)+'.</p><div class="pending-actions">';
+   const canRespondToBlock=(a.action_type==='foreign_aid'&&me.id!==a.actor_player_id)||((a.action_type==='steal'||a.action_type==='assassinate')&&me.id===a.target_player_id);
+   if(canRespondToBlock)html+='<button data-action="pass-response">Passar</button>';
    const canBlock=(a.action_type==='foreign_aid'&&me.id!==a.actor_player_id)||((a.action_type==='steal'||a.action_type==='assassinate')&&me.id===a.target_player_id);
    if(canBlock){
     const opts=a.action_type==='foreign_aid'?['duke']:a.action_type==='steal'?['captain','ambassador','inquisitor']:['contessa'];
@@ -145,7 +149,8 @@ function renderPending(){
    }
    html+='</div>';
   }else if(a.status==='awaiting_block_challenge'){
-   html='<p>'+esc(a.blocker_name)+' bloqueou usando '+esc(labels[a.blocker_character]||a.blocker_character)+'.</p><div class="pending-actions"><button data-action="pass-response">Passar</button>';
+   html='<p>'+esc(a.blocker_name)+' bloqueou usando '+esc(labels[a.blocker_character]||a.blocker_character)+'.</p><div class="pending-actions">';
+   if(me.id!==a.actor_player_id&&me.id!==a.blocker_player_id)html+='<button data-action="pass-response">Passar</button>';
    if(canChallenge(a.blocker_player_id))html+='<button class="secondary" data-action="challenge-block">Contestar bloqueio</button>';
    html+='</div>';
   }else if(a.status==='resolving'&&a.pending_challenge){

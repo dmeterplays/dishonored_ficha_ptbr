@@ -1,5 +1,21 @@
-import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.58.0';
 import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './supabase-config.js';
+
+// Usa um CDN alternativo caso o primeiro não consiga entregar o módulo.
+let createClient;
+try {
+ const supabaseModule = await import('https://esm.sh/@supabase/supabase-js@2.58.0');
+ createClient = supabaseModule.createClient;
+} catch (primaryError) {
+ try {
+  const supabaseModule = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/+esm');
+  createClient = supabaseModule.createClient;
+ } catch (fallbackError) {
+  window.coupLoadError = 'falha ao carregar a biblioteca Supabase pelos dois CDNs: ' + (fallbackError?.message || primaryError?.message || 'erro de rede');
+  const errorBox = document.getElementById('create-error');
+  if (errorBox) errorBox.textContent = 'Não foi possível carregar os componentes do jogo. Verifique a conexão e atualize a página. Detalhe: ' + window.coupLoadError;
+  throw fallbackError;
+ }
+}
 
 const db=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storageKey:'coup_guest_auth',persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);
@@ -263,7 +279,6 @@ $('create-form').addEventListener('submit',async e=>{
  try{await ensureGuest();const rows=await rpc('coup_create_room',{p_display_name:$('create-name').value.trim(),p_mode:$('create-mode').value});const row=normalizeRow(rows);roomId=row.room_id;roomCode=row.room_code;saveRoom();await subscribe();await refreshLobby();}
  catch(err){msg('create-error',err.message);}finally{setBusy(false);}
 });
-window.coupReady = true;
 $('join-form').addEventListener('submit',async e=>{
  e.preventDefault();if(busy)return;setBusy(true);msg('join-error','',false);
  try{await ensureGuest();const rows=await rpc('coup_join_room',{p_code:$('join-code').value.trim().toUpperCase(),p_display_name:$('join-name').value.trim()});const row=normalizeRow(rows);roomId=row.room_id;roomCode=row.room_code;saveRoom();await subscribe();await refreshLobby();}
@@ -281,3 +296,6 @@ async function boot(){
 boot();
 poll=setInterval(()=>{if(roomId){if(gameId)refreshGame().catch(showError);else refreshLobby().catch(showError);}},2800);
 window.addEventListener('beforeunload',()=>{if(channel)db.removeChannel(channel);if(poll)clearInterval(poll);});
+
+// Só libera os formulários depois que todos os handlers foram registrados.
+window.coupReady = true;

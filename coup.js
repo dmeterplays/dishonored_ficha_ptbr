@@ -157,9 +157,16 @@ function renderPending(){
    if(canChallenge(a.blocker_player_id)&&!alreadyResponded)html+='<button class="secondary" data-action="challenge-block">Contestar bloqueio</button>';
    html+='</div>';
   }else if(a.status==='resolving'&&a.pending_challenge){
-   html='<p>Uma declaração foi contestada. O jogador que perdeu deve escolher uma influência para revelar.</p>';
-   html+=cardButtons(myCards,'Se você for o perdedor, escolha sua própria carta.');
-   html+='<div class="pending-actions"><button class="secondary" data-action="resolve-challenge">Revelar influência</button></div>';
+   const challenge=a.pending_challenge;
+   const claimantId=challenge.challenged_player_id;
+   const claimantHasClaim=me.id===claimantId&&myCards.some(c=>c.character===(challenge.claim_type==='action'?a.claimed_character:a.blocker_character));
+   if(me.id===claimantId&&!claimantHasClaim){
+    html='<p>Você não possui o personagem declarado. Escolha uma influência sua para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-challenge">Revelar influência</button>';
+   }else if(me.id===claimantId&&claimantHasClaim){
+    html='<p>Você comprovou sua declaração. O desafiante deve escolher uma influência para revelar.</p>';
+   }else if(me.id===challenge.challenger_player_id){
+    html='<p>A declaração foi comprovada. Escolha uma de suas influências para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-challenge">Revelar influência</button>';
+   }else html='<p>A contestação está sendo resolvida pelos jogadores envolvidos.</p>';
   }else if(a.status==='resolving'){
    html='<p>A ação está sendo resolvida.</p>';
   }
@@ -187,7 +194,12 @@ function renderPending(){
     html+='</div>';
    }else html='<p>Você afirmou não possuir o Duque. Aguarde as respostas.</p>';
   }else{
-   html='<p>A reivindicação foi contestada. O perdedor deve escolher a influência que será revelada.</p>'+cardButtons(myCards,'Somente o perdedor poderá concluir a contestação.')+'<button class="secondary" data-action="resolve-asylum">Revelar influência</button>';
+   if(me.id===asylum.actor_player_id){
+    if(myCards.some(c=>c.character==='duke'))html='<p>Você possui o Duque. Revele-o para provar que a reivindicação era falsa.</p>'+cardButtons(myCards.filter(c=>c.character==='duke'))+'<button class="secondary" data-action="resolve-asylum">Revelar Duque</button>';
+    else html='<p>Você não possui o Duque. O desafiante deve escolher uma influência para perder.</p>';
+   }else if(me.id===asylum.challenger_player_id){
+    html='<p>A contestação está sendo resolvida. Se você perdeu, escolha uma influência sua para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-asylum">Revelar influência</button>';
+   }else html='<p>A contestação do Asilo está sendo resolvida pelos jogadores envolvidos.</p>';
   }
  }
  $('pending-title').textContent=title;root.innerHTML=html;

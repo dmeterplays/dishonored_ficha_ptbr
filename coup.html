@@ -63,7 +63,7 @@
     <section id="game" class="hidden">
       <div class="game-heading panel">
         <div><p class="eyebrow">Partida em andamento</p><h1>COUP</h1><p id="game-subtitle" class="muted"></p></div>
-        <div class="game-stat"><span>ASILO</span><strong id="asylum-coins">0</strong><small>moedas</small></div>
+        <div id="asylum-stat" class="game-stat"><span>ASILO</span><strong id="asylum-coins">0</strong><small>moedas</small></div>
         <div class="game-stat"><span>BARALHO</span><strong id="deck-count">0</strong><small>cartas</small></div>
         <div class="game-heading-actions"><button id="open-card-guide" class="secondary">Guia de cartas</button><button id="leave-game-button" type="button" class="ghost">Sair da partida</button></div>
       </div>
@@ -135,6 +135,6 @@ window.addEventListener('error', function(e) {
   if (e.target && e.target.tagName === 'SCRIPT') window.coupLoadError = 'não foi possível carregar ' + e.target.src;
 }, true);
 </script>
-<script type="module" src="./coup.js?v=18"></script>
+<script type="module" src="./coup.js?v=19"></script>
 </body>
 </html>

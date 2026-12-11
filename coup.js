@@ -213,6 +213,7 @@ function renderPending(){
  }
  $('pending-title').textContent=title;root.innerHTML=html;
 }
+const ruleDetails={"duke":["Duque","Ação: declare Imposto para receber 3 moedas. Bloqueio: pode impedir a Ajuda Externa de qualquer jogador. A declaração pode ser contestada."],"assassin":["Assassino","Ação: pague 3 moedas para tentar eliminar uma influência de outro jogador. O alvo pode bloquear declarando Condessa. A declaração de Assassino pode ser contestada."],"captain":["Capitão","Ação: roube até 2 moedas de outro jogador. Bloqueio: impede que roubem suas moedas. A declaração pode ser contestada."],"ambassador":["Embaixador","Ação: consulte cartas do baralho e escolha quais manter, devolvendo as demais e embaralhando. Bloqueio: impede roubos contra você."],"contessa":["Condessa","Não possui ação ativa. Bloqueia tentativas de assassinato contra você. A declaração de bloqueio pode ser contestada."],"inquisitor":["Inquisidor","Ação especial: inspecione uma carta de outro jogador ou do baralho e decida se deseja trocá-la por uma das suas. Se não trocar, a carta volta ao seu lugar (a do baralho é embaralhada novamente). Bloqueio: impede roubos contra você."]};
 function showError(e){console.error(e);msg('game-message',e.message||String(e));}
 async function doAction(action){
  if(busy)return;setBusy(true);msg('game-message','',false);
@@ -247,6 +248,10 @@ async function doAction(action){
   selectedCard=null;await refreshGame();
  }catch(e){showError(e);}finally{setBusy(false);}
 }
+$('open-card-guide').addEventListener('click',()=>show('card-guide'));
+$('close-card-guide').addEventListener('click',()=>hide('card-guide'));
+$('card-guide').addEventListener('click',e=>{if(e.target.id==='card-guide')hide('card-guide');});
+document.addEventListener('click',e=>{const rule=e.target.closest('[data-rule]');if(rule){const item=ruleDetails[rule.dataset.rule];if(item){$('rule-detail').innerHTML='<h3>'+esc(item[0])+'</h3><p>'+esc(item[1])+'</p>';document.querySelectorAll('[data-rule]').forEach(b=>b.classList.toggle('selected',b===rule));}}});
 document.addEventListener('click',e=>{
  const card=e.target.closest('[data-card-position]');if(card){selectedCard=Number(card.dataset.cardPosition);document.querySelectorAll('[data-card-position]').forEach(b=>b.classList.toggle('selected',b===card));return;}
  const coupPos=e.target.closest('[data-coup-position]');if(coupPos){selectedCard=Number(coupPos.dataset.coupPosition);document.querySelectorAll('[data-coup-position]').forEach(b=>b.classList.toggle('selected',b===coupPos));$('resolve-coup-btn').disabled=false;return;}

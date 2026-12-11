@@ -42,7 +42,7 @@ function isMyTurn(){return !!game&&game.game.active_player_id===currentPlayer()?
 function alivePlayers(){return (game?.players||[]).filter(p=>p.influences_remaining>0);}
 function targets(excludeId){return alivePlayers().filter(p=>p.id!==excludeId);}
 function playerSelect(id,excludeId){return '<select id="'+id+'"><option value="">Escolha o alvo</option>'+targets(excludeId).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.display_name)+'</option>').join('')+'</select>';}
-function cardButtons(cards,actionLabel){return '<div class="card-select">'+cards.map(c=>'<button type="button" data-card-position="'+c.card_position+'">'+esc(labels[c.character]||c.character)+' · posição '+(c.card_position+1)+'</button>').join('')+'</div><p class="tiny-note">'+esc(actionLabel||'Selecione uma influência.')+'</p>';}
+function cardButtons(cards,actionLabel){return '<div class="card-select">'+cards.map(c=>'<button type="button" data-card-position="'+c.card_position+'">'+esc(labels[c.character]||c.character)+' · posição '+(c.card_position+1)+'</button>').join('')+'</div><p class="tiny-note">'+esc(actionLabel||'Selecione uma carta.')+'</p>';}
 async function refreshLobby(){
  if(!roomId)return;
  lobby=await rpc('coup_get_lobby',{p_room_id:roomId});
@@ -93,14 +93,14 @@ function renderGame(){
  $('asylum-coins').textContent=game.asylum_coins||0;
  $('deck-count').textContent=game.deck_remaining??'—';
  $('turn-label').textContent=game.game.status==='finished'?'PARTIDA ENCERRADA':(game.game.active_player_id===me?.id?'SUA VEZ':'AGUARDANDO '+(game.players.find(p=>p.id===game.game.active_player_id)?.display_name||'JOGADOR').toUpperCase());
- $('game-players').innerHTML=game.players.map(p=>'<div class="player-card '+(p.is_me?'me ':'')+(p.id===game.game.active_player_id?'active':'')+'"><div class="player-name">'+esc(p.display_name)+(p.is_me?' <span class="host-tag">VOCÊ</span>':'')+'</div><div class="player-meta"><span class="player-coins">◈ '+p.coins+' moedas</span> · '+p.influences_remaining+' influência(s)<br>'+(p.religion?esc(p.religion==='catholic'?'Católica':'Protestante'):'Clássico')+'</div></div>').join('');
- $('my-cards').innerHTML=myCards.length?myCards.map(c=>'<div class="influence-card"><span class="suit">INFLUÊNCIA '+(c.card_position+1)+'</span><strong>'+esc(labels[c.character]||c.character)+'</strong><span class="position">CARTA PRIVADA</span></div>').join(''):'<p class="muted">Você não possui influências.</p>';
+ $('game-players').innerHTML=game.players.map(p=>'<div class="player-card '+(p.is_me?'me ':'')+(p.id===game.game.active_player_id?'active':'')+'"><div class="player-name">'+esc(p.display_name)+(p.is_me?' <span class="host-tag">VOCÊ</span>':'')+'</div><div class="player-meta"><span class="player-coins">◈ '+p.coins+' moedas</span> · '+p.influences_remaining+' carta(s)<br>'+(p.religion?esc(p.religion==='catholic'?'Católica':'Protestante'):'Clássico')+'</div></div>').join('');
+ $('my-cards').innerHTML=myCards.length?myCards.map(c=>'<div class="influence-card"><span class="suit">CARTA '+(c.card_position+1)+'</span><strong>'+esc(labels[c.character]||c.character)+'</strong><span class="position">CARTA PRIVADA</span></div>').join(''):'<p class="muted">Você não possui cartas.</p>';
  $('dead-cards').innerHTML=game.revealed_cards?.length?game.revealed_cards.map(c=>'<span class="dead-card">'+esc(labels[c.character]||c.character)+'</span>').join(''):'<span class="muted tiny">Nenhuma carta revelada.</span>';
  $('event-log').innerHTML=(game.events||[]).map(e=>'<div class="event"><strong>'+esc(e.actor_name||'Sistema')+'</strong> · '+esc(eventLabels[e.event_type]||e.event_type)+'<br><span>'+esc(eventSummary(e))+'</span></div>').join('')||'<p class="muted tiny">Nenhum evento ainda.</p>';
  renderPending();
  renderActions();
 }
-function eventSummary(e){const p=e.payload||{};if(e.event_type==='player_surrendered')return 'Desistiu da partida e perdeu todas as influências';if(e.event_type==='income_taken')return '+1 moeda';if(e.event_type==='action_resolved')return ({tax:'Imposto do Duque',foreign_aid:'Ajuda externa',steal:'Roubo',assassinate:'Assassinato'}[p.action_type]||p.action_type||'ação')+' · '+(p.amount||0)+' moeda(s)';if(e.event_type==='action_declared')return (p.action_type||'').replace('_',' ')+' · '+(p.claimed_character?labels[p.claimed_character]||p.claimed_character:'');if(e.event_type==='religion_converted')return 'Custo: '+p.cost+' · '+(p.new_religion||'');if(e.event_type==='challenge_resolved')return p.claim_true?'A pessoa desafiada realmente tinha a carta declarada':'A pessoa desafiada estava blefando';if(e.event_type==='coup_resolved'||e.event_type==='assassination_resolved')return 'Influência revelada: '+(labels[p.revealed_character]||p.revealed_character||'');if(e.event_type==='asylum_claim_resolved')return 'Recebeu '+p.amount_awarded+' moedas';return '';}
+function eventSummary(e){const p=e.payload||{};if(e.event_type==='player_surrendered')return 'Desistiu da partida e perdeu todas as cartas';if(e.event_type==='income_taken')return '+1 moeda';if(e.event_type==='action_resolved')return ({tax:'Imposto do Duque',foreign_aid:'Ajuda externa',steal:'Roubo',assassinate:'Assassinato'}[p.action_type]||p.action_type||'ação')+' · '+(p.amount||0)+' moeda(s)';if(e.event_type==='action_declared')return (p.action_type||'').replace('_',' ')+' · '+(p.claimed_character?labels[p.claimed_character]||p.claimed_character:'');if(e.event_type==='religion_converted')return 'Custo: '+p.cost+' · '+(p.new_religion||'');if(e.event_type==='challenge_resolved')return p.claim_true?'A pessoa desafiada realmente tinha a carta declarada':'A pessoa desafiada estava blefando';if(e.event_type==='coup_resolved'||e.event_type==='assassination_resolved')return 'Carta revelada: '+(labels[p.revealed_character]||p.revealed_character||'');if(e.event_type==='asylum_claim_resolved')return 'Recebeu '+p.amount_awarded+' moedas';return '';}
 function renderActions(){
  const root=$('actions'),me=currentPlayer();
  const pending=game.pending_action||game.pending_coup||game.pending_assassination||game.pending_asylum_claim||game.pending_special_action;
@@ -124,7 +124,7 @@ function renderActions(){
   html+=group('Capitão','Declaração: “Tenho o Capitão”','<div class="action-form">'+target('steal-target')+'<button data-action="steal">Roubar · até 2 moedas</button></div>');
   html+=group('Assassino','Declaração: “Tenho o Assassino”','<div class="action-form">'+target('assassinate-target')+'<button data-action="assassinate">Assassinar · 3 moedas</button></div>');
   if(me.coins>=7)html+=group('Golpe','Ação geral · 7 moedas','<div class="action-form">'+target('coup-target')+'<button class="primary" data-action="coup">Aplicar golpe</button></div>');
-  html+=group('Embaixador','Declaração: “Tenho o Embaixador”','<button data-action="ambassador">Trocar influências</button>');
+  html+=group('Embaixador','Declaração: “Tenho o Embaixador”','<button data-action="ambassador">Trocar cartas</button>');
   html+=group('Inquisidor','Declaração: “Tenho o Inquisidor”','<div class="action-form">'+target('inquisitor-target')+'<button data-action="inquisitor-target">Inspecionar jogador</button><button data-action="inquisitor-deck">Inspecionar baralho</button></div>');
   if(game.mode==='religious')html+=group('Ações religiosas','Exclusivas do modo religioso','<button data-action="convert-self">Converter minha religião · 1 moeda</button><div class="action-form">'+target('convert-target')+'<button data-action="convert-target">Forçar conversão · 2 moedas</button></div>'+(game.asylum_coins>0?'<button data-action="asylum-claim">Reivindicar o Asilo · '+game.asylum_coins+' moedas</button>':''));
  }
@@ -145,9 +145,9 @@ function renderPending(){
  if(!a&&!coup&&!ass&&!asylum&&!sp){hide('pending-panel');return;}
  show('pending-panel');let title='Ação pendente',html='';
  if(a&&a.status==='resolving'&&ass){
-  title='Assassinato de '+(ass.actor_name||'jogador')+': escolha da influência';
+  title='Assassinato de '+(ass.actor_name||'jogador')+': escolha da carta';
   if(me.id===ass.target_player_id){
-   html='<p>Você foi alvo de um assassinato. Escolha uma influência para revelar.</p>'+cardButtons(myCards,'A carta será removida definitivamente do baralho.')+'<button class="secondary" data-action="resolve-assassination">Revelar influência</button>';
+   html='<p>Você foi alvo de um assassinato. Escolha uma carta para revelar.</p>'+cardButtons(myCards,'A carta será removida definitivamente do baralho.')+'<button class="secondary" data-action="resolve-assassination">Revelar influência</button>';
   }else html='<p>'+esc(ass.actor_name)+' está tentando assassinar '+esc(ass.target_name)+'.</p>';
  }else if(a&&a.status==='resolving'&&sp){
   title=sp.operation_type==='ambassador_exchange'?'Troca do Embaixador':'Inspeção do Inquisidor';
@@ -174,7 +174,7 @@ function renderPending(){
     const canBlock=(a.action_type==='foreign_aid'&&me.id!==a.actor_player_id)||((a.action_type==='steal'||a.action_type==='assassinate')&&me.id===a.target_player_id);
     if(canBlock){
      const opts=a.action_type==='foreign_aid'?['duke']:a.action_type==='steal'?['captain','ambassador','inquisitor']:['contessa'];
-     html+='<select id="block-character">'+opts.map(x=>'<option value="'+x+'">'+labels[x]+'</option>').join('')+'</select><button class="secondary" data-action="block">Bloquear</button>';
+     opts.forEach(x=>{html+='<button class="secondary block-choice" data-action="block" data-character="'+x+'">Bloquear se declarando como '+labels[x]+'</button>';});
     }
     html+='</div>';
    }else html+='<p class="muted">Aguardando '+esc(a.next_responder_name||'o próximo jogador')+' responder.</p>';
@@ -190,24 +190,24 @@ function renderPending(){
    const claimantId=challenge.challenged_player_id;
    const claimantHasClaim=me.id===claimantId&&myCards.some(c=>c.character===(challenge.claim_type==='action'?a.claimed_character:a.blocker_character));
    if(me.id===claimantId&&!claimantHasClaim){
-    html='<p>Você não possui o personagem declarado. Escolha uma influência sua para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-challenge">Revelar influência</button>';
+    html='<p>Você não possui o personagem declarado. Escolha uma carta sua para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-challenge">Revelar influência</button>';
    }else if(me.id===claimantId&&claimantHasClaim){
     html='<p>Você comprovou sua declaração. O desafiante deve escolher uma influência para revelar.</p>';
    }else if(me.id===challenge.challenger_player_id){
-    html='<p>A declaração foi comprovada. Escolha uma de suas influências para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-challenge">Revelar influência</button>';
+    html='<p>A declaração foi comprovada. Escolha uma de suas cartas para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-challenge">Revelar influência</button>';
    }else html='<p>A contestação está sendo resolvida pelos jogadores envolvidos.</p>';
   }else if(a.status==='resolving'){
    html='<p>A ação está sendo resolvida.</p>';
   }
  }else if(coup){
-  title='Golpe de '+(coup.actor_name||'jogador')+': escolha da influência';
+  title='Golpe de '+(coup.actor_name||'jogador')+': escolha da carta';
   if(me.id===coup.actor_player_id){
    const target=game.players.find(p=>p.id===coup.target_player_id);
-   html='<p>Escolha uma posição de influência de '+esc(coup.target_name)+'. Você não verá a identidade antes da escolha.</p><div class="card-select">'+(target?.active_card_positions||[]).map(pos=>'<button data-coup-position="'+pos+'">Influência '+(pos+1)+'</button>').join('')+'</div><button class="secondary" data-action="resolve-coup" disabled id="resolve-coup-btn">Confirmar golpe</button>';
-  }else html='<p>'+esc(coup.actor_name)+' está escolhendo qual influência você perderá.</p>';
+   html='<p>Escolha uma carta de '+esc(coup.target_name)+'. Você não verá a identidade antes da escolha.</p><div class="card-select">'+(target?.active_card_positions||[]).map(pos=>'<button data-coup-position="'+pos+'">Carta '+(pos+1)+'</button>').join('')+'</div><button class="secondary" data-action="resolve-coup" disabled id="resolve-coup-btn">Confirmar golpe</button>';
+  }else html='<p>'+esc(coup.actor_name)+' está escolhendo qual carta você perderá.</p>';
  }else if(ass){
-  title='Assassinato: escolha da influência';
-  if(me.id===ass.target_player_id)html='<p>Escolha uma influência para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-assassination">Revelar influência</button>';
+  title='Assassinato: escolha da carta';
+  if(me.id===ass.target_player_id)html='<p>Escolha uma carta para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-assassination">Revelar influência</button>';
   else html='<p>'+esc(ass.actor_name)+' está tentando assassinar '+esc(ass.target_name)+'.</p>';
  }else if(sp){
   title=sp.operation_type==='ambassador_exchange'?'Troca do Embaixador':'Inspeção do Inquisidor';
@@ -226,7 +226,7 @@ function renderPending(){
   }else{
    if(me.id===asylum.actor_player_id){
     if(myCards.some(c=>c.character==='duke'))html='<p>Você possui o Duque. Revele-o para provar que a reivindicação era falsa.</p>'+cardButtons(myCards.filter(c=>c.character==='duke'))+'<button class="secondary" data-action="resolve-asylum">Revelar Duque</button>';
-    else html='<p>Você não possui o Duque. O desafiante deve escolher uma influência para perder.</p>';
+    else html='<p>Você não possui o Duque. O desafiante deve escolher uma carta para perder.</p>';
    }else if(me.id===asylum.challenger_player_id){
     html='<p>A contestação está sendo resolvida. Se você perdeu, escolha uma influência sua para revelar.</p>'+cardButtons(myCards)+'<button class="secondary" data-action="resolve-asylum">Revelar influência</button>';
    }else html='<p>A contestação do Asilo está sendo resolvida pelos jogadores envolvidos.</p>';
@@ -236,7 +236,7 @@ function renderPending(){
 }
 const ruleDetails={"duke":["Duque","Ação: declare Imposto para receber 3 moedas. Bloqueio: pode impedir a Ajuda Externa de qualquer jogador. A declaração pode ser contestada."],"assassin":["Assassino","Ação: pague 3 moedas para tentar eliminar uma influência de outro jogador. O alvo pode bloquear declarando Condessa. A declaração de Assassino pode ser contestada."],"captain":["Capitão","Ação: roube até 2 moedas de outro jogador. Bloqueio: impede que roubem suas moedas. A declaração pode ser contestada."],"ambassador":["Embaixador","Ação: consulte cartas do baralho e escolha quais manter, devolvendo as demais e embaralhando. Bloqueio: impede roubos contra você."],"contessa":["Condessa","Não possui ação ativa. Bloqueia tentativas de assassinato contra você. A declaração de bloqueio pode ser contestada."],"inquisitor":["Inquisidor","Ação especial: inspecione uma carta de outro jogador ou do baralho e decida se deseja trocá-la por uma das suas. Se não trocar, a carta volta ao seu lugar (a do baralho é embaralhada novamente). Bloqueio: impede roubos contra você."]};
 function showError(e){console.error(e);msg('game-message',e.message||String(e));}
-async function doAction(action){
+async function doAction(action,character=null){
  if(busy)return;setBusy(true);msg('game-message','',false);
  try{
   if(action==='income')await rpc('coup_take_income',{p_game_id:gameId});
@@ -254,7 +254,7 @@ async function doAction(action){
   else if(action==='pass-response')await rpc('coup_pass_response',{p_game_id:gameId,p_action_id:game.pending_action.id});
   else if(action==='challenge-action')await rpc('coup_challenge_action',{p_game_id:gameId,p_action_id:game.pending_action.id,p_claim_type:'action'});
   else if(action==='challenge-block')await rpc('coup_challenge_action',{p_game_id:gameId,p_action_id:game.pending_action.id,p_claim_type:'block'});
-  else if(action==='block')await rpc('coup_block_action',{p_game_id:gameId,p_action_id:game.pending_action.id,p_character:$('block-character').value});
+  else if(action==='block')await rpc('coup_block_action',{p_game_id:gameId,p_action_id:game.pending_action.id,p_character:character});
   else if(action==='resolve-challenge')await rpc('coup_resolve_action_challenge',{p_game_id:gameId,p_challenge_id:game.pending_action.pending_challenge.id,p_loser_card_position:selectedCard});
   else if(action==='resolve-coup')await rpc('coup_resolve_coup',{p_game_id:gameId,p_pending_coup_id:game.pending_coup.id,p_card_position:selectedCard});
   else if(action==='resolve-assassination')await rpc('coup_resolve_assassination',{p_game_id:gameId,p_pending_assassination_id:game.pending_assassination.id,p_card_position:selectedCard});
@@ -273,7 +273,7 @@ $('open-card-guide').addEventListener('click',()=>show('card-guide'));
 async function leaveCurrentGame(){
  if(busy)return;
  if(!gameId){alert('Não foi possível identificar esta partida. Atualize a página e tente novamente.');return;}
- if(!window.confirm('Desistir desta partida? Você perderá todas as suas influências e será eliminado.'))return;
+ if(!window.confirm('Desistir desta partida? Você perderá todas as suas cartas e será eliminado.'))return;
  const button=$('leave-game-button');
  setBusy(true);if(button)button.disabled=true;
  msg('game-message','Processando sua desistência...',false);
@@ -305,7 +305,7 @@ document.addEventListener('click',e=>{const rule=e.target.closest('[data-rule]')
 document.addEventListener('click',e=>{
  const card=e.target.closest('[data-card-position]');if(card){selectedCard=Number(card.dataset.cardPosition);document.querySelectorAll('[data-card-position]').forEach(b=>b.classList.toggle('selected',b===card));return;}
  const coupPos=e.target.closest('[data-coup-position]');if(coupPos){selectedCard=Number(coupPos.dataset.coupPosition);document.querySelectorAll('[data-coup-position]').forEach(b=>b.classList.toggle('selected',b===coupPos));$('resolve-coup-btn').disabled=false;return;}
- const btn=e.target.closest('[data-action]');if(btn){const action=btn.dataset.action;if(['steal','assassinate','coup','inquisitor-target','convert-target'].includes(action)){const id=action==='steal'?'steal-target':action==='assassinate'?'assassinate-target':action==='coup'?'coup-target':action==='inquisitor-target'?'inquisitor-target':'convert-target';if(!$(id)?.value){msg('game-message','Escolha um alvo antes de continuar.');return;}}if(['resolve-challenge','resolve-coup','resolve-assassination','inquisitor-exchange','resolve-asylum'].includes(action)&&selectedCard===null){msg('game-message','Selecione uma influência primeiro.');return;}doAction(action);}
+ const btn=e.target.closest('[data-action]');if(btn){const action=btn.dataset.action;if(['steal','assassinate','coup','inquisitor-target','convert-target'].includes(action)){const id=action==='steal'?'steal-target':action==='assassinate'?'assassinate-target':action==='coup'?'coup-target':action==='inquisitor-target'?'inquisitor-target':'convert-target';if(!$(id)?.value){msg('game-message','Escolha um alvo antes de continuar.');return;}}if(['resolve-challenge','resolve-coup','resolve-assassination','inquisitor-exchange','resolve-asylum'].includes(action)&&selectedCard===null){msg('game-message','Selecione uma carta primeiro.');return;}doAction(action,btn.dataset.character||null);}
 });
 $('create-form').addEventListener('submit',async e=>{
  e.preventDefault();if(busy)return;setBusy(true);msg('create-error','',false);

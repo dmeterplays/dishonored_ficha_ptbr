@@ -88,6 +88,7 @@ function renderGame(){
  hide('entry');hide('lobby');show('game');
  const me=currentPlayer();
  const winner=game.game.status==='finished'?alivePlayers()[0]:null;
+ const replayButton=$('restart-game-button');if(replayButton)replayButton.classList.toggle('hidden',game.game.status!=='finished'||!lobby?.room?.is_host);
  $('game-subtitle').textContent=game.game.status==='finished'?'Partida encerrada'+(winner?' · Vencedor: '+winner.display_name:''):'Turno '+game.game.turn_number+' · '+(game.mode==='religious'?'Modo religioso':'Modo clássico');
  const asylumStat=$('asylum-stat');if(asylumStat)asylumStat.classList.toggle('hidden',game.mode!=='religious');
  $('asylum-coins').textContent=game.asylum_coins||0;
@@ -108,7 +109,7 @@ function renderActions(){
  root.querySelectorAll('select[id]').forEach(s=>{previousSelections[s.id]=s.value;});
  if(!isMyTurn()||pending||game.game.status==='finished'){
   $('actions-panel').classList.toggle('hidden',!!pending);
-  $('turn-hint').textContent=game.game.status==='finished'?'Partida encerrada':'Aguarde sua vez.';
+  $('turn-hint').textContent=game.game.status==='finished'?(lobby?.room?.is_host?'Reinicie para jogar novamente.':'Aguardando o anfitrião reiniciar a partida.'):'Aguarde sua vez.';
   root.innerHTML='';return;
  }
  $('actions-panel').classList.remove('hidden');
@@ -270,16 +271,27 @@ async function doAction(action,character=null){
  }catch(e){showError(e);}finally{setBusy(false);}
 }
 $('open-card-guide').addEventListener('click',()=>show('card-guide'));
+$('restart-game-button').addEventListener('click',async()=>{
+ if(busy||!gameId||game?.game?.status!=='finished'||!lobby?.room?.is_host)return;
+ if(!window.confirm('Jogar novamente com os jogadores que permanecerem na sala? A partida será reiniciada e todos precisarão ficar prontos.'))return;
+ setBusy(true);
+ try{
+  await rpc('coup_reopen_finished_game',{p_game_id:gameId});
+  gameId=null;game=null;myCards=[];selectedCard=null;saveRoom();
+  await subscribe();await refreshLobby();
+ }catch(e){showError(e);}finally{setBusy(false);}
+});
 async function leaveCurrentGame(){
  if(busy)return;
  if(!gameId){alert('Não foi possível identificar esta partida. Atualize a página e tente novamente.');return;}
- if(!window.confirm('Desistir desta partida? Você perderá todas as suas cartas e será eliminado.'))return;
+ const finished=game?.game?.status==='finished';
+ if(!window.confirm(finished?'Sair desta partida encerrada?':'Desistir desta partida? Você perderá todas as suas cartas e será eliminado.'))return;
  const button=$('leave-game-button');
  setBusy(true);if(button)button.disabled=true;
  msg('game-message','Processando sua desistência...',false);
  try{
-  const result=await rpc('coup_surrender_game',{p_game_id:gameId});
-  if(!result||result.success!==true)throw new Error('O servidor não confirmou sua desistência.');
+  if(finished){await rpc('coup_leave_finished_game',{p_game_id:gameId});}
+  else {const result=await rpc('coup_surrender_game',{p_game_id:gameId});if(!result||result.success!==true)throw new Error('O servidor não confirmou sua desistência.');}
   if(channel){await db.removeChannel(channel);channel=null;subscribedGameId=null;}
   localStorage.removeItem('coup_room_id');localStorage.removeItem('coup_room_code');localStorage.removeItem('coup_game_id');
   roomId=null;gameId=null;roomCode='';lobby=null;game=null;myCards=[];
